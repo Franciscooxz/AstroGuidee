@@ -169,13 +169,23 @@ async function sendReport(wrap, reason) {
   if (!wrap || wrap.dataset.sent) return;
   wrap.dataset.sent = '1';
   try {
-    await fetch(wrap.dataset.url, {
+    const response = await fetch(wrap.dataset.url, {
       method: 'POST',
       headers: { 'X-CSRFToken': getCsrf(), 'Content-Type': 'application/json' },
       body: JSON.stringify({ reason: reason }),
     });
+    if (!response.ok || response.redirected) throw new Error('No se pudo enviar');
   } catch (e) {
-    console.error('No se pudo enviar el reporte:', e);
+    delete wrap.dataset.sent;
+    let error = wrap.querySelector('.q-report-error');
+    if (!error) {
+      error = document.createElement('p');
+      error.className = 'q-report-error';
+      error.setAttribute('role', 'alert');
+      wrap.appendChild(error);
+    }
+    error.textContent = 'No se pudo enviar el reporte. Comprueba tu sesión y conexión e inténtalo de nuevo.';
+    return;
   }
   wrap.innerHTML = '<span class="q-report-done">Gracias, lo revisaremos.</span>';
 }

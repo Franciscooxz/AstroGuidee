@@ -1,5 +1,6 @@
 """Vistas: account."""
 
+from ..security import json_object, rate_limit
 from .common import *  # noqa: F401,F403
 
 
@@ -207,13 +208,16 @@ def notifications(request):
 
 @login_required(login_url=LOGIN_URL)
 @require_POST
+@rate_limit("report", limit=20, window=600)
 def report_question(request, qid):
     """Registra un reporte del usuario sobre una pregunta (posible error)."""
     question = get_object_or_404(Question, id=qid)
     try:
-        reason = json.loads(request.body or "{}").get("reason", "otro")
-    except (ValueError, AttributeError):
-        reason = "otro"
+        reason = json_object(request).get("reason", "otro")
+        if not isinstance(reason, str):
+            raise ValueError("Motivo inválido.")
+    except ValueError as exc:
+        return JsonResponse({"error": str(exc)}, status=400)
     valid = {k for k, _ in QuestionReport.REASONS}
     if reason not in valid:
         reason = "otro"

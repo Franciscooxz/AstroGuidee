@@ -16,6 +16,7 @@
     Necesitas acertar <b>{{ needed }}</b> de <b>{{ questions|length }}</b> para aprobar.
   </p>
 
+  <p class="quiz-goal">Verás la corrección y las explicaciones al terminar.</p>
   <div id="quizStage" data-mode="quiz"
        data-free-hearts="{% if free_hearts %}1{% else %}0{% endif %}"
        data-finish="{% url 'astro:finish_quiz' lesson.slug %}"
@@ -27,16 +28,14 @@
       {% if q.image %}<img class="q-image" src="{{ q.image.url }}" alt="Imagen de la pregunta">{% endif %}
       {% if q.qtype == 'text' %}
         <input type="text" class="q-text-input field" placeholder="Escribe tu respuesta..." autocomplete="off">
-        <div class="q-answers" hidden>{% for o in q.options.all %}{% if o.is_correct %}<span data-text="{{ o.text }}"></span>{% endif %}{% endfor %}</div>
-        <button type="button" class="btn q-check">Comprobar</button>
+        <button type="button" class="btn q-check">Guardar respuesta</button>
       {% else %}
         <div class="q-options {% if q.qtype == 'truefalse' %}tf{% endif %}">
           {% for o in q.options.all %}
-          <button type="button" class="q-opt" data-oid="{{ o.id }}" data-correct="{{ o.is_correct|yesno:'1,0' }}">{{ o.text }}</button>
+          <button type="button" class="q-opt" data-oid="{{ o.id }}">{{ o.text }}</button>
           {% endfor %}
         </div>
       {% endif %}
-      {% if q.explanation %}<div class="q-explain" hidden><span class="q-explain-ic">{% include 'astro/_icon.html' with name='atom' size=18 %}</span><span>{{ q.explanation }}</span></div>{% endif %}
       <button type="button" class="btn btn-primary q-next" disabled>Continuar</button>
       <div class="q-report-wrap" data-url="{% url 'astro:report_question' q.id %}">
         <div class="q-report-panel" hidden>

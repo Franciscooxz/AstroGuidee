@@ -1,6 +1,7 @@
 """Vistas: auth."""
 
 from django.conf import settings
+from django.utils.http import url_has_allowed_host_and_scheme
 
 from ..security import honeypot_tripped, rate_limit, turnstile_ok
 from .common import *  # noqa: F401,F403
@@ -36,7 +37,7 @@ def register(request):
     )
 
 
-@rate_limit("login", limit=12, window=300)  # 12 intentos / 5 min por IP
+@rate_limit("login", limit=12, window=300, account_field="username")  # 12 intentos / 5 min por IP
 def login_view(request):
     if request.user.is_authenticated:
         return redirect("astro:ruta")
@@ -47,7 +48,12 @@ def login_view(request):
             from .learning import claim_guest_quiz
 
             claim_guest_quiz(request)
-            return redirect(request.POST.get("next") or request.GET.get("next") or "astro:ruta")
+            destination = request.POST.get("next") or request.GET.get("next") or ""
+            if not url_has_allowed_host_and_scheme(
+                destination, allowed_hosts={request.get_host()}, require_https=request.is_secure()
+            ):
+                destination = reverse("astro:ruta")
+            return redirect(destination)
         if honeypot_tripped(request):
             form.add_error(None, "No pudimos verificar que eres humano.")
     else:
@@ -57,6 +63,7 @@ def login_view(request):
     )
 
 
+@require_POST
 def logout_view(request):
     logout(request)
     return redirect("astro:home")

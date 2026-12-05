@@ -29,7 +29,7 @@
       </nav>
       <div class="panel-side-foot">
         <a href="{% url 'astro:home' %}" class="btn">Ver sitio</a>
-        <a href="{% url 'astro:logout' %}" class="btn">Salir</a>
+        <form method="post" action="{% url 'astro:logout' %}">{% csrf_token %}<button type="submit" class="btn">Salir</button></form>
       </div>
     </aside>
 

@@ -1,13 +1,13 @@
 """Vistas: review_exam."""
 
-from ..security import rate_limit
+from ..security import rate_limit, validated_answers
 from .common import *  # noqa: F401,F403
 
 
 @login_required(login_url=LOGIN_URL)
 def exam(request, slug):
     """Examen final de una unidad: todas sus preguntas, disponible al completarla."""
-    unit = get_object_or_404(Category, slug=slug, is_active=True)
+    unit = get_object_or_404(Category, slug=slug, is_active=True, status="published")
     complete, lessons = _unit_complete(request.user, unit)
     if not complete:
         return redirect("astro:ruta")
@@ -31,20 +31,20 @@ def exam(request, slug):
 @login_required(login_url=LOGIN_URL)
 @require_POST
 @rate_limit("quiz", limit=30, window=60)
+@validated_answers
 def finish_exam(request, slug):
-    unit = get_object_or_404(Category, slug=slug, is_active=True)
+    unit = get_object_or_404(Category, slug=slug, is_active=True, status="published")
     complete, lessons = _unit_complete(request.user, unit)
     if not complete:
         return JsonResponse({"error": "locked"}, status=403)
 
-    try:
-        answers = json.loads(request.body or "{}").get("answers", {})
-    except (ValueError, AttributeError):
-        answers = {}
+    answers = request.answers
 
     questions = list(
         Question.objects.filter(lesson__in=lessons, is_active=True).prefetch_related("options")
     )
+    if not set(answers).issubset({str(q.pk) for q in questions}):
+        return JsonResponse({"error": "Las respuestas no pertenecen a este examen."}, status=400)
     total = len(questions)
     correct = 0
     for q in questions:
@@ -55,7 +55,7 @@ def finish_exam(request, slug):
         _record_answer(request.user, q, ok)
 
     pct = round(correct / total * 100) if total else 0
-    passed = pct >= round(EXAM_PASS * 100)
+    passed = total > 0 and correct >= math.ceil(EXAM_PASS * total)
     honors = pct >= EXAM_HONORS
 
     ex, _ = UnitExam.objects.get_or_create(user=request.user, category=unit)
@@ -86,6 +86,7 @@ def finish_exam(request, slug):
             "correct": correct,
             "total": total,
             "pct": pct,
+            "feedback": services.answer_feedback(questions, answers),
             "passed": passed,
             "honors": honors,
             "bonus": bonus,
@@ -104,7 +105,13 @@ def _review_batch(user):
     if weak:
         return weak, "weak"
     soon = list(
-        ReviewItem.objects.filter(user=user, question__is_active=True)
+        ReviewItem.objects.filter(
+            user=user,
+            question__is_active=True,
+            question__lesson__is_active=True,
+            question__lesson__category__is_active=True,
+            question__lesson__category__status="published",
+        )
         .select_related("question", "question__lesson")
         .prefetch_related("question__options")
         .order_by("due")[:REVIEW_BATCH]
@@ -166,19 +173,34 @@ def review_weak(request):
 @login_required(login_url=LOGIN_URL)
 @require_POST
 @rate_limit("quiz", limit=30, window=60)
+@validated_answers
 def finish_review(request):
     """Corrige una sesion de repaso: reprograma (SM-2) y acumula estadisticas.
 
     Califica las preguntas realmente enviadas, asi sirve tanto al repaso por
     vencimiento como al modo 'practicar temas flojos'.
     """
-    try:
-        answers = json.loads(request.body or "{}").get("answers", {})
-    except (ValueError, AttributeError):
-        answers = {}
+    answers = request.answers
 
-    qids = [k for k in answers.keys()][:REVIEW_BATCH]
-    questions = Question.objects.filter(id__in=qids, is_active=True).prefetch_related("options")
+    if len(answers) > REVIEW_BATCH:
+        return JsonResponse({"error": "Demasiadas preguntas en el repaso."}, status=400)
+    studied = ReviewItem.objects.filter(user=request.user).values("question_id")
+    seen = QuestionStat.objects.filter(user=request.user, seen__gt=0).values("question_id")
+    questions = list(
+        Question.objects.filter(
+            Q(pk__in=studied) | Q(pk__in=seen),
+            pk__in=answers.keys(),
+            is_active=True,
+            lesson__is_active=True,
+            lesson__category__is_active=True,
+            lesson__category__status="published",
+        ).prefetch_related("options")
+    )
+    status, _ = _lesson_status(request.user)
+    if len(questions) != len(answers) or any(
+        status.get(q.lesson_id) not in {"current", "completed"} for q in questions
+    ):
+        return JsonResponse({"error": "Este repaso contiene preguntas no disponibles."}, status=403)
     correct = 0
     total = 0
     for q in questions:
@@ -207,6 +229,7 @@ def finish_review(request):
             "correct": correct,
             "total": total,
             "xp_earned": xp_earned,
+            "feedback": services.answer_feedback(questions, answers),
             "total_xp": profile.xp,
             "streak": profile.streak,
         }

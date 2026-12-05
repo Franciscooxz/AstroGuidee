@@ -4,6 +4,12 @@ from django.contrib import admin
 from django.http import HttpResponse
 from django.urls import include, path
 
+from apps.astro.security import rate_limit
+
+admin.site.login = rate_limit("admin_login", limit=12, window=300, account_field="username")(
+    admin.site.login
+)
+
 
 def robots_txt(request):
     content = (

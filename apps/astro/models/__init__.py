@@ -15,9 +15,11 @@ from .gamification import (
     UserAchievement,
 )
 from .progress import CardProgress, LessonProgress, QuestionStat, ReviewItem, UnitExam
+from .security import RateLimitBucket
 from .social import Duel, Follow, QuestionReport
 
 __all__ = [
+    "RateLimitBucket",
     "Card",
     "Category",
     "Lesson",

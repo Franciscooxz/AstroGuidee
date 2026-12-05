@@ -1,7 +1,9 @@
 """Vistas: learning."""
 
+from django.db import transaction
+
 from ..models import CardProgress
-from ..security import rate_limit
+from ..security import rate_limit, validated_answers
 from .common import *  # noqa: F401,F403
 
 # ---------- App (requiere sesion) ----------
@@ -131,11 +133,17 @@ def onboarding(request):
 
 def _can_open_lesson(request, lesson_obj):
     """La primera lección se puede ver sin cuenta. El resto pide sesión y desbloqueo."""
+    if (
+        not lesson_obj.is_active
+        or not lesson_obj.category.is_active
+        or lesson_obj.category.status != "published"
+    ):
+        return False
     first = _first_lesson()
     if not request.user.is_authenticated:
         return bool(first and lesson_obj.id == first.id)
     status, _ = _lesson_status(request.user)
-    return status.get(lesson_obj.id) != "locked"
+    return status.get(lesson_obj.id) in {"current", "completed"}
 
 
 def lesson(request, slug):
@@ -220,13 +228,16 @@ def _clean_answers(raw):
 
 @require_POST
 @rate_limit("quiz", limit=30, window=60)  # anti-farmeo: 30 envios / min por IP
+@validated_answers
+@transaction.atomic
 def finish_quiz(request, slug):
     lesson_obj = get_object_or_404(Lesson, slug=slug, is_active=True)
-    try:
-        raw = json.loads(request.body or "{}").get("answers", {})
-    except (ValueError, AttributeError):
-        raw = {}
-    answers = _clean_answers(raw)
+    answers = request.answers
+    allowed = {
+        str(pk) for pk in lesson_obj.questions.filter(is_active=True).values_list("pk", flat=True)
+    }
+    if not set(answers).issubset(allowed):
+        return JsonResponse({"error": "Las respuestas no pertenecen a esta lección."}, status=400)
 
     if not request.user.is_authenticated:
         first = _first_lesson()
@@ -257,6 +268,12 @@ def finish_quiz(request, slug):
     if not _can_open_lesson(request, lesson_obj):
         return JsonResponse({"error": "locked"}, status=403)
 
+    profile = _get_profile(request.user)
+    profile = Profile.objects.select_for_update().get(pk=profile.pk)
+    _refill_hearts(profile)
+    profile.save(update_fields=["hearts", "hearts_updated"])
+    if not _is_first_unit(lesson_obj) and profile.hearts < 1:
+        return JsonResponse({"error": "No tienes vidas. Espera a que se recarguen."}, status=403)
     return JsonResponse(_commit_quiz(request.user, lesson_obj, answers))
 
 
@@ -296,6 +313,7 @@ def _grade_lesson(lesson_obj, answers):
         "passed": total > 0 and correct >= needed,
         "perfect": total > 0 and correct == total,
         "questions": questions,
+        "feedback": services.answer_feedback(questions, answers),
     }
 
 
@@ -386,6 +404,7 @@ def _commit_quiz(user, lesson_obj, answers):
     profile.save()  # persiste vidas, meta diaria y demas
 
     return {
+        "feedback": graded["feedback"],
         "correct": correct,
         "total": total,
         "needed": graded["needed"],
@@ -409,9 +428,12 @@ def _commit_quiz(user, lesson_obj, answers):
 @require_POST
 def complete_lesson(request, slug):
     lesson_obj = get_object_or_404(Lesson, slug=slug, is_active=True)
-    status, _ = _lesson_status(request.user)
-    if status.get(lesson_obj.id) == "locked":
-        return redirect("astro:ruta")
+    if not _can_open_lesson(request, lesson_obj):
+        return JsonResponse({"error": "Lección bloqueada."}, status=403)
+    if lesson_obj.has_quiz:
+        return JsonResponse(
+            {"error": "Debes aprobar el quiz para completar esta lección."}, status=403
+        )
 
     prog, _created = LessonProgress.objects.get_or_create(user=request.user, lesson=lesson_obj)
     if not prog.completed:

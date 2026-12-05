@@ -220,14 +220,16 @@ class NotificationTests(AstroBaseTest):
 
 
 class ExplanationTests(AstroBaseTest):
-    def test_explanation_rendered_in_quiz(self):
+    def test_explanation_only_returned_after_submission(self):
         self.q1.explanation = "Porque el Sol fusiona hidrogeno."
         self.q1.save()
         self.login()
         resp = self.client.get(reverse("astro:quiz", args=[self.l1.slug]))
         self.assertEqual(resp.status_code, 200)
-        self.assertContains(resp, "q-explain")
-        self.assertContains(resp, "Porque el Sol fusiona hidrogeno.")
+        self.assertNotContains(resp, "Porque el Sol fusiona hidrogeno.")
+        self.assertNotContains(resp, "data-correct")
+        data = self.complete_l1().json()
+        self.assertEqual(data["feedback"][0]["explanation"], "Porque el Sol fusiona hidrogeno.")
 
     def test_no_explanation_no_block(self):
         # q1 y q2 sin explicacion -> no aparece el bloque
@@ -307,11 +309,17 @@ class DuelTests(AstroBaseTest):
     def test_create_duel_redirects_and_sets_questions(self):
         from apps.astro.models import Duel
 
+        # El contenido archivado de las migraciones no es elegible para duelos.
+        for index in range(3):
+            Question.objects.create(lesson=self.l1, text=f"Publicada {index}")
         self.login()
         resp = self.client.post(reverse("astro:create_duel", args=["rival"]))
         self.assertEqual(resp.status_code, 302)  # a jugar
         duel = Duel.objects.get(challenger=self.user, opponent=self.rival)
         self.assertEqual(len(duel.question_ids), 5)  # DUEL_QUESTIONS
+        self.assertEqual(
+            set(duel.question_ids), set(self.l1.questions.values_list("pk", flat=True))
+        )
         self.assertEqual(duel.status, "pending")
         self.assertFalse(duel.challenger_done)
 
@@ -870,7 +878,7 @@ class SecurityTests(TestCase):
     """Rate limiting por IP y honeypot anti-bots."""
 
     def setUp(self):
-        cache.clear()  # el contador de rate limit vive en cache; aislar cada test
+        cache.clear()  # TestCase también aísla los contadores persistentes en la base.
 
     def test_login_rate_limited(self):
         url = reverse("astro:login")

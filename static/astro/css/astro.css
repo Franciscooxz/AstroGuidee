@@ -1659,3 +1659,6 @@ body.is-drill.has-tabs { padding-bottom: 20px; }
   padding: 36px 8px; text-align: center;
 }
 .shop-page .shop-top form { flex-shrink: 0; }
+
+/* Selección pendiente de la corrección del servidor. */
+.q-opt.selected { border-color: var(--purple); box-shadow: 0 0 0 2px var(--purple); }

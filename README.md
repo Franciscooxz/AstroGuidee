@@ -7,7 +7,7 @@ Una app estilo Duolingo para *entender el universo, no solo memorizarlo.*
 
 ![Python](https://img.shields.io/badge/Python-3.12.7-3776AB?logo=python&logoColor=white)
 ![Django](https://img.shields.io/badge/Django-5.2-092E20?logo=django&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-80-3ddc84)
+![Tests](https://img.shields.io/badge/tests-111-3ddc84)
 ![PWA](https://img.shields.io/badge/PWA-installable-b18bff)
 ![Status](https://img.shields.io/badge/status-en%20desarrollo-ffce4d)
 
@@ -89,7 +89,7 @@ CRUD de unidades, lecciones, tarjetas, quizzes, tienda y logros; estadísticas, 
 | PWA | Service worker + Web App Manifest |
 | Imágenes | Pillow |
 | APIs / navegador | NASA APOD · Web Speech API · Web Share API |
-| Tests | Django test framework (80 tests) |
+| Tests | Django test framework (111 tests) |
 
 ---
 
@@ -115,7 +115,7 @@ apps/astro/
 ├── management/commands/
 │   └── leagues_rollover.py   # cierre semanal de ligas (cron)
 ├── migrations/          # esquema + contenido sembrado (idempotente)
-└── tests.py             # 80 tests
+└── tests.py             # 80 tests de producto + test_security.py (31 regresiones)
 templates/astro/         # HTML (base, ruta, quiz, panel, PWA sw.js...)
 static/astro/            # CSS, JS vanilla, iconos e imágenes
 ```
@@ -180,6 +180,37 @@ Las pruebas crean una base temporal independiente de los datos locales.
 CI instala las dependencias desde cero, comprueba migraciones sobre una base nueva,
 genera los estáticos y ejecuta la suite. En producción instala `requirements.txt`;
 las herramientas de lint y formato están en `requirements-dev.txt`.
+
+---
+
+## Seguridad y evaluación
+
+Las soluciones y explicaciones se devuelven al finalizar cada tanda; no se incluyen
+antes en el HTML del quiz, repaso, examen o duelo. El servidor valida los tipos del
+JSON, las preguntas autorizadas, el desbloqueo y las vidas antes de guardar el quiz.
+Las lecciones con quiz solo se completan al aprobarlo. Cerrar sesión requiere POST
+con CSRF, y el login solo acepta destinos del mismo host.
+
+Los límites de solicitudes se guardan en la base compartida (migración 0060), por IP
+y usuario/cuenta cuando corresponde. Cubren registro, login, admin, recuperación,
+evaluaciones, reportes y acciones sociales. Una respuesta 429 incluye `Retry-After`.
+Ejecuta `python manage.py prune_rate_limits` diariamente para limpiar contadores
+caducados. Esto no sustituye los límites del proxy frente a tráfico volumétrico.
+
+`X-Forwarded-For` se ignora por defecto. Antes de desplegar detrás de un proxy,
+configura `TRUSTED_PROXY_CIDRS` con sus redes verificadas y comprueba que añade la IP
+del emisor: sin esa configuración los usuarios del mismo proxy comparten el límite
+por IP. Nunca configures `0.0.0.0/0` ni `::/0`. Con Turnstile configurado, un fallo de
+verificación bloquea el registro y permite volver a intentarlo.
+
+En producción (`DJANGO_DEBUG=False`) se exige clave privada y hosts explícitos.
+`.env.example` es una referencia; las variables deben exportarse al entorno o
+configurarse en la plataforma, no se carga `.env` automáticamente.
+
+Pendiente para la fase 3: intentos persistentes, idempotencia de reenvíos y protección
+transaccional integral de premios/compras. Los límites actuales no sustituyen esas
+reglas. Si se pierde la respuesta al finalizar, todavía no puede confirmarse desde
+la interfaz si el resultado quedó guardado.
 
 ---
 

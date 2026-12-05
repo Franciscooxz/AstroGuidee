@@ -66,7 +66,7 @@
             <span class="nav-avatar {% if astro_profile.frame %}av-{{ astro_profile.frame }}{% endif %}">{% if astro_profile.avatar %}{% include 'astro/_icon.html' with name=astro_profile.avatar size=18 %}{% else %}{{ user.username|first|upper }}{% endif %}</span>
             <span class="nav-uname">{{ user.username }}</span>
           </a>
-          <a href="{% url 'astro:logout' %}" class="btn">Salir</a>
+          <form method="post" action="{% url 'astro:logout' %}">{% csrf_token %}<button type="submit" class="btn">Salir</button></form>
         {% else %}
           <a href="{% url 'astro:login' %}" class="btn">Entrar</a>
           <a href="{% url 'astro:register' %}" class="btn btn-primary">Crear cuenta</a>

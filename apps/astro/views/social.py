@@ -1,6 +1,6 @@
 """Vistas: social."""
 
-from ..security import rate_limit
+from ..security import rate_limit, validated_answers
 from .common import *  # noqa: F401,F403
 
 
@@ -21,6 +21,7 @@ def pub_profile(request, username):
 
 @login_required(login_url=LOGIN_URL)
 @require_POST
+@rate_limit("follow", limit=30, window=600)
 def follow_toggle(request, username):
     User = get_user_model()
     target = get_object_or_404(User, username=username, is_active=True)
@@ -119,13 +120,21 @@ def duels(request):
 
 @login_required(login_url=LOGIN_URL)
 @require_POST
+@rate_limit("create_duel", limit=10, window=600)
 def create_duel(request, username):
     """Reta a otro usuario: crea el duelo y lleva al retador a jugar."""
     User = get_user_model()
     target = get_object_or_404(User, username=username, is_active=True)
     if target == request.user:
         return redirect("astro:duels")
-    ids = list(Question.objects.filter(is_active=True).values_list("id", flat=True))
+    ids = list(
+        Question.objects.filter(
+            is_active=True,
+            lesson__is_active=True,
+            lesson__category__is_active=True,
+            lesson__category__status="published",
+        ).values_list("id", flat=True)
+    )
     if len(ids) < DUEL_QUESTIONS:
         messages.error(request, "No hay suficientes preguntas para un duelo.")
         return redirect("astro:pub_profile", username=username)
@@ -164,6 +173,7 @@ def play_duel(request, pk):
 @login_required(login_url=LOGIN_URL)
 @require_POST
 @rate_limit("quiz", limit=30, window=60)
+@validated_answers
 def finish_duel(request, pk):
     duel = get_object_or_404(Duel, pk=pk)
     role = _duel_role(duel, request.user)
@@ -173,13 +183,13 @@ def finish_duel(request, pk):
     if my_done:
         return JsonResponse({"error": "done"}, status=400)
 
-    try:
-        answers = json.loads(request.body or "{}").get("answers", {})
-    except (ValueError, AttributeError):
-        answers = {}
+    answers = request.answers
 
+    questions = _duel_questions(duel)
+    if not set(answers).issubset({str(q.pk) for q in questions}):
+        return JsonResponse({"error": "Las respuestas no pertenecen a este duelo."}, status=400)
     correct = 0
-    for q in _duel_questions(duel):
+    for q in questions:
         val = answers.get(str(q.id), "")
         ok = services.grade_question(q, val)
         if ok:
@@ -232,4 +242,5 @@ def finish_duel(request, pk):
                 icon="flame",
                 url=reverse("astro:duels"),
             )
+    result["feedback"] = services.answer_feedback(questions, answers)
     return JsonResponse(result)

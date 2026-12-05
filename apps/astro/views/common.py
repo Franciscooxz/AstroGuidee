@@ -98,7 +98,12 @@ def _due_reviews(user):
     """Items de repaso vencidos (hoy o antes) del usuario, con la pregunta y opciones."""
     return (
         ReviewItem.objects.filter(
-            user=user, due__lte=timezone.localdate(), question__is_active=True
+            user=user,
+            due__lte=timezone.localdate(),
+            question__is_active=True,
+            question__lesson__is_active=True,
+            question__lesson__category__is_active=True,
+            question__lesson__category__status="published",
         )
         .select_related("question", "question__lesson")
         .prefetch_related("question__options")
@@ -339,7 +344,9 @@ def _award_achievements(user):
 
 def _ordered_lessons():
     return list(
-        Lesson.objects.filter(is_active=True, category__is_active=True)
+        Lesson.objects.filter(
+            is_active=True, category__is_active=True, category__status="published"
+        )
         .select_related("category")
         .order_by("category__order", "order")
     )
@@ -373,14 +380,14 @@ def _lesson_status(user, lessons=None):
             status[lesson.id] = "current"
         else:
             status[lesson.id] = "locked"
-        prev_completed = is_done
+        prev_completed = prev_completed and is_done
     return status, completed
 
 
 def _unit_complete(user, unit):
     """True si el usuario completo todas las lecciones activas de la unidad."""
     lessons = list(unit.lessons.filter(is_active=True))
-    if not lessons:
+    if not unit.is_active or unit.status != "published" or not lessons:
         return False, []
     done = set(
         LessonProgress.objects.filter(user=user, lesson__in=lessons, completed=True).values_list(
@@ -517,7 +524,15 @@ def _build_missions(user):
 def _weak_questions(user):
     """Preguntas donde el usuario mas falla (menor precision), peor primero."""
     stats = list(
-        QuestionStat.objects.filter(user=user, seen__gt=0, correct__lt=F("seen"))
+        QuestionStat.objects.filter(
+            user=user,
+            seen__gt=0,
+            correct__lt=F("seen"),
+            question__is_active=True,
+            question__lesson__is_active=True,
+            question__lesson__category__is_active=True,
+            question__lesson__category__status="published",
+        )
         .select_related("question", "question__lesson")
         .prefetch_related("question__options")
     )

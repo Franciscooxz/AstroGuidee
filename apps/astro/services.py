@@ -38,6 +38,19 @@ def pass_ratio(difficulty):
     return PASS_RATIO.get(difficulty, 0.60)
 
 
+def answer_feedback(questions, answers):
+    """Soluciones para mostrar únicamente después de registrar la evaluación."""
+    return [
+        {
+            "question": q.text,
+            "correct": grade_question(q, answers.get(str(q.pk), "")),
+            "solution": " / ".join(o.text for o in q.options.all() if o.is_correct),
+            "explanation": q.explanation,
+        }
+        for q in questions
+    ]
+
+
 def needed_correct(total, difficulty):
     """Aciertos minimos para aprobar segun el nivel."""
     return math.ceil(pass_ratio(difficulty) * total) if total else 0

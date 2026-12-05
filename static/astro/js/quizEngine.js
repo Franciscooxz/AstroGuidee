@@ -1,222 +1,162 @@
-// AstroGuide — motor unico de quiz (una pregunta a la vez).
-// El modo (quiz | review | exam | duel) se lee de #quizStage[data-mode]
-// y decide solo la pantalla de resultado. El resto de la interaccion es comun.
+// Las respuestas se califican exclusivamente en el servidor al finalizar.
 (function () {
   const stage = document.getElementById("quizStage");
   if (!stage) return;
-
   const mode = stage.dataset.mode || "quiz";
   const blocks = Array.from(stage.querySelectorAll(".q-block"));
   const bar = document.getElementById("quizBar");
   const total = blocks.length;
   const answers = {};
-  const replayLater = [];
-  let replaying = false;
-  let replayQueue = [];
-  let replayIdx = 0;
   let idx = 0;
-  const freeHearts = stage.dataset.freeHearts === "1";
+  let submitting = false;
+  const error = document.createElement("p");
+  error.className = "quiz-goal";
+  error.setAttribute("role", "alert");
+  error.hidden = true;
+  stage.after(error);
 
-  // Vidas (solo en modo quiz; en el resto no existe #quizHearts y es no-op)
   const heartsBox = document.getElementById("quizHearts");
-  const heartsMax = heartsBox ? parseInt(heartsBox.dataset.max, 10) || 0 : 0;
-  let heartsLeft = heartsBox ? parseInt(heartsBox.dataset.hearts, 10) || 0 : 0;
-  function heartSvg(full) {
-    return (
-      '<svg class="ico" width="22" height="22" viewBox="0 0 64 64"><use href="#i-heart' +
-      (full ? "" : "-empty") +
-      '"></use></svg>'
-    );
+  if (heartsBox) {
+    heartsBox.textContent = "Vidas: " + heartsBox.dataset.hearts + "/" + heartsBox.dataset.max;
   }
-  function renderHearts() {
-    if (!heartsBox) return;
-    let out = "";
-    for (let k = 0; k < heartsMax; k++) out += heartSvg(k < heartsLeft);
-    heartsBox.innerHTML = out;
-  }
-  function loseHeart() {
-    if (heartsLeft > 0) {
-      heartsLeft--;
-      renderHearts();
-    }
-  }
-  renderHearts();
 
-  // ---- Utilidades ----
   function csrf() {
-    const m = document.querySelector('meta[name="csrf-token"]');
-    return m ? m.getAttribute("content") : "";
+    const meta = document.querySelector('meta[name="csrf-token"]');
+    return meta ? meta.content : "";
   }
-  function shuffle(arr) {
-    for (let i = arr.length - 1; i > 0; i--) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [arr[i], arr[j]] = [arr[j], arr[i]];
-    }
-    return arr;
+  function escapeHtml(value) {
+    const span = document.createElement("span");
+    span.textContent = String(value || "");
+    return span.innerHTML.replace(/"/g, "&quot;").replace(/'/g, "&#39;");
   }
-  function norm(s) {
-    s = (s || "").normalize("NFD");
-    let out = "";
-    for (let k = 0; k < s.length; k++) {
-      if (s.charCodeAt(k) < 128) out += s[k];
-    }
-    return out.toLowerCase().trim();
-  }
-  function showExplain(block) {
-    const ex = block.querySelector(".q-explain");
-    if (ex) ex.hidden = false;
-  }
-
-  // Barajar las opciones (solo en preguntas con opciones)
-  blocks.forEach(function (b) {
-    const wrap = b.querySelector(".q-options");
-    if (wrap)
-      shuffle(Array.from(wrap.children)).forEach(function (el) {
-        wrap.appendChild(el);
+  blocks.forEach(function (block) {
+    const wrap = block.querySelector(".q-options");
+    if (wrap) {
+      const options = Array.from(wrap.children);
+      for (let i = options.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [options[i], options[j]] = [options[j], options[i]];
+      }
+      options.forEach(function (option) {
+        option.setAttribute("aria-pressed", "false");
+        wrap.appendChild(option);
       });
+    }
   });
-
   function setBar() {
-    if (!bar || !total) return;
-    var filled = Math.min(idx + 1, total);
-    bar.style.width = (filled / total) * 100 + "%";
+    if (bar && total) bar.style.width = (idx / total) * 100 + "%";
   }
   setBar();
 
-  // ---- Interaccion ----
-  stage.addEventListener("click", function (e) {
-    const opt = e.target.closest(".q-opt");
-    if (opt) return onAnswer(opt);
-    const check = e.target.closest(".q-check");
-    if (check) return onCheckText(check.closest(".q-block"));
-    const next = e.target.closest(".q-next");
-    if (next) return onNext();
-  });
-  stage.addEventListener("keydown", function (e) {
-    if (e.key !== "Enter") return;
-    const block = e.target.closest(".q-block");
-    if (block && block.dataset.qtype === "text" && !block.classList.contains("answered")) {
-      e.preventDefault();
-      onCheckText(block);
-    }
-  });
-
+  function select(block, value) {
+    if (submitting || block !== blocks[idx]) return;
+    answers[block.dataset.qid] = value;
+    block.classList.add("answered");
+    block.querySelector(".q-next").disabled = false;
+  }
   function onCheckText(block) {
-    if (block.classList.contains("answered")) return;
     const input = block.querySelector(".q-text-input");
-    const val = input.value.trim();
-    if (!val) return;
-    block.classList.add("answered");
-    if (!replaying) answers[block.dataset.qid] = val;
-
-    const accepted = Array.from(block.querySelectorAll(".q-answers span")).map(function (s) {
-      return norm(s.dataset.text);
-    });
-    const ok = accepted.indexOf(norm(val)) !== -1;
-    input.classList.add(ok ? "correct" : "wrong");
-    input.disabled = true;
-    block.querySelector(".q-check").disabled = true;
-    if (!replaying && !ok) replayLater.push(block);
-    if (!ok && !replaying && !freeHearts) loseHeart();
-    if (!ok) {
-      const first = block.querySelector(".q-answers span");
-      const sol = document.createElement("div");
-      sol.className = "q-solution";
-      sol.textContent = "Respuesta correcta: " + (first ? first.dataset.text : "");
-      block.insertBefore(sol, block.querySelector(".q-next"));
-    }
-    showExplain(block);
-    block.querySelector(".q-next").disabled = false;
+    if (!input || !input.value.trim()) return;
+    select(block, input.value.trim());
   }
-
-  function onAnswer(opt) {
-    const block = opt.closest(".q-block");
-    if (block.classList.contains("answered")) return;
-    block.classList.add("answered");
-
-    if (!replaying) answers[block.dataset.qid] = opt.dataset.oid;
-    const correct = opt.dataset.correct === "1";
-    opt.classList.add(correct ? "correct" : "wrong");
-    if (!replaying && !correct) replayLater.push(block);
-    if (!correct && !replaying && !freeHearts) loseHeart();
-    if (!correct) {
-      const right = block.querySelector('.q-opt[data-correct="1"]');
-      if (right && right !== opt) right.classList.add("correct");
-    }
-    block.querySelectorAll(".q-opt").forEach(function (o) {
-      o.classList.add("locked");
-    });
-    showExplain(block);
-    block.querySelector(".q-next").disabled = false;
-  }
-
-  function resetBlock(block) {
-    block.classList.remove("answered");
-    block.querySelectorAll(".q-opt").forEach(function (o) {
-      o.classList.remove("correct", "wrong", "locked");
-    });
-    const input = block.querySelector(".q-text-input");
-    if (input) {
-      input.classList.remove("correct", "wrong");
-      input.disabled = false;
-      input.value = "";
-    }
-    const check = block.querySelector(".q-check");
-    if (check) check.disabled = false;
-    const ex = block.querySelector(".q-explain");
-    if (ex) ex.hidden = true;
-    const sol = block.querySelector(".q-solution");
-    if (sol) sol.remove();
-    const next = block.querySelector(".q-next");
-    if (next) next.disabled = true;
-    const count = block.querySelector(".q-count");
-    if (count) count.textContent = "Otra vez";
-  }
-
-  function showReplay() {
-    const block = replayQueue[replayIdx];
-    resetBlock(block);
-    block.hidden = false;
-  }
-
-  function onNext() {
-    const current = replaying ? replayQueue[replayIdx] : blocks[idx];
-    if (current) current.hidden = true;
-    if (!replaying) {
-      idx++;
-      setBar();
-      if (idx < total) {
-        blocks[idx].hidden = false;
-        return;
-      }
-      if (mode === "quiz" && replayLater.length) {
-        replaying = true;
-        replayQueue = replayLater.slice();
-        replayIdx = 0;
-        showReplay();
-        return;
-      }
-      finish();
+  stage.addEventListener("click", function (event) {
+    const option = event.target.closest(".q-opt");
+    if (option) {
+      const block = option.closest(".q-block");
+      if (submitting || block !== blocks[idx]) return;
+      select(block, option.dataset.oid);
+      block.querySelectorAll(".q-opt").forEach(function (item) {
+        item.classList.toggle("selected", item === option);
+        item.setAttribute("aria-pressed", String(item === option));
+      });
       return;
     }
-    replayIdx++;
-    if (replayIdx < replayQueue.length) showReplay();
-    else finish();
+    const check = event.target.closest(".q-check");
+    if (check) return onCheckText(check.closest(".q-block"));
+    if (event.target.closest(".q-next")) onNext();
+  });
+  stage.addEventListener("input", function (event) {
+    if (!event.target.matches(".q-text-input") || submitting) return;
+    const block = event.target.closest(".q-block");
+    delete answers[block.dataset.qid];
+    block.classList.remove("answered");
+    block.querySelector(".q-next").disabled = true;
+  });
+  stage.addEventListener("keydown", function (event) {
+    if (event.key === "Enter" && event.target.matches(".q-text-input")) {
+      event.preventDefault();
+      onCheckText(event.target.closest(".q-block"));
+    }
+  });
+  function onNext() {
+    if (submitting || !blocks[idx].classList.contains("answered")) return;
+    if (idx === total - 1) return finish();
+    blocks[idx].hidden = true;
+    idx++;
+    blocks[idx].hidden = false;
+    const heading = blocks[idx].querySelector(".q-text");
+    heading.setAttribute("tabindex", "-1");
+    heading.focus();
+    setBar();
   }
-
   async function finish() {
-    let data = null;
+    if (submitting) return;
+    submitting = true;
+    error.hidden = true;
+    const controls = Array.from(blocks[idx].querySelectorAll("button, input"));
+    const disabled = controls.map(function (control) { return control.disabled; });
+    controls.forEach(function (control) { control.disabled = true; });
+    stage.setAttribute("aria-busy", "true");
     try {
-      const res = await fetch(stage.dataset.finish, {
+      const response = await fetch(stage.dataset.finish, {
         method: "POST",
         headers: { "X-CSRFToken": csrf(), "Content-Type": "application/json" },
         body: JSON.stringify({ answers: answers }),
       });
-      data = await res.json();
-    } catch (e) {
-      console.error("No se pudo registrar el resultado:", e);
+      let data;
+      try { data = await response.json(); } catch (_) { data = null; }
+      if (!response.ok || !data || data.error) {
+        const fallback = response.redirected || response.status === 401
+          ? "Tu sesión terminó. Vuelve a entrar para continuar."
+          : "No pudimos guardar el resultado. Conservamos tus respuestas en esta pantalla.";
+        throw new Error(data && data.error ? data.error : fallback);
+      }
+      renderResult(data);
+      renderFeedback(data.feedback || []);
+    } catch (failure) {
+      error.textContent = failure instanceof TypeError
+        ? "Se perdió la conexión. No pudimos confirmar si se guardó el resultado."
+        : failure.message;
+      error.hidden = false;
+    } finally {
+      submitting = false;
+      controls.forEach(function (control, index) { control.disabled = disabled[index]; });
+      stage.removeAttribute("aria-busy");
     }
-    renderResult(data);
+  }
+  function renderFeedback(feedback) {
+    const box = document.getElementById("quizResult");
+    if (!feedback.length) return;
+    const heading = document.createElement("h2");
+    heading.textContent = "Revisa tus respuestas";
+    box.appendChild(heading);
+    feedback.forEach(function (item) {
+      const card = document.createElement("section");
+      card.className = "q-explain";
+      const content = document.createElement("div");
+      const title = document.createElement("h3");
+      title.textContent = (item.correct ? "Correcta: " : "Por repasar: ") + item.question;
+      const solution = document.createElement("p");
+      solution.textContent = "Respuesta: " + item.solution;
+      const explanation = document.createElement("p");
+      explanation.textContent = item.explanation;
+      content.append(title, solution, explanation);
+      card.appendChild(content);
+      box.appendChild(card);
+    });
+    const title = box.querySelector("h2");
+    title.setAttribute("tabindex", "-1");
+    title.focus();
   }
 
   function confetti() {
@@ -281,9 +221,9 @@
     list.forEach(function (a) {
       out +=
         '<div class="res-ach"><svg class="ico" width="26" height="26" viewBox="0 0 64 64"><use href="#i-' +
-        (a.icon || "star") +
+        escapeHtml(a.icon || "star") +
         '"></use></svg><span>Logro: <b>' +
-        a.name +
+        escapeHtml(a.name) +
         "</b></span></div>";
     });
     return out + "</div>";

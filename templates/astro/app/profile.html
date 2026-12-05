@@ -113,7 +113,7 @@
         {% endif %}
       </nav>
 
-      <a class="pf-logout" href="{% url 'astro:logout' %}">Cerrar sesión</a>
+      <form method="post" action="{% url 'astro:logout' %}">{% csrf_token %}<button type="submit" class="btn pf-logout">Cerrar sesión</button></form>
     </div>
   </section>
 </div>

@@ -1,7 +1,9 @@
 import os
+from ipaddress import ip_network
 from pathlib import Path
 
 import dj_database_url
+from django.core.exceptions import ImproperlyConfigured
 
 BASE_DIR = Path(__file__).resolve().parent.parent
 
@@ -14,7 +16,29 @@ SECRET_KEY = os.environ.get(
 
 DEBUG = os.environ.get("DJANGO_DEBUG", "True") == "True"
 
-ALLOWED_HOSTS = os.environ.get("DJANGO_ALLOWED_HOSTS", "*").split(",")
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,[::1]").split(",")
+    if host.strip()
+]
+
+# Solo proxies controlados que añaden la IP del emisor a X-Forwarded-For.
+TRUSTED_PROXY_CIDRS = [
+    value.strip() for value in os.environ.get("TRUSTED_PROXY_CIDRS", "").split(",") if value.strip()
+]
+try:
+    if any(ip_network(value).prefixlen == 0 for value in TRUSTED_PROXY_CIDRS):
+        raise ValueError("No se permite confiar en toda Internet.")
+except ValueError as exc:
+    raise ImproperlyConfigured(
+        "TRUSTED_PROXY_CIDRS debe contener redes de proxies específicas."
+    ) from exc
+
+if not DEBUG:
+    if not os.environ.get("DJANGO_SECRET_KEY") or SECRET_KEY.startswith("django-insecure-"):
+        raise ImproperlyConfigured("Define una DJANGO_SECRET_KEY privada para producción.")
+    if not os.environ.get("DJANGO_ALLOWED_HOSTS") or "*" in ALLOWED_HOSTS:
+        raise ImproperlyConfigured("Define DJANGO_ALLOWED_HOSTS explícitos para producción.")
 
 # CSRF: origenes de confianza (https://midominio.com), separados por coma.
 CSRF_TRUSTED_ORIGINS = [
