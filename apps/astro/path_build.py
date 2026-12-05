@@ -2,11 +2,11 @@
 
 from .learning_path import (
     CHECKED,
-    C,
     DRAFTS,
+    STAGES,
+    C,
     L,
     Q,
-    STAGES,
     _refs,
 )
 
@@ -34,13 +34,43 @@ def neighborhood_units():
                     "Cierra el reto de la unidad anterior con la regla de las fases.",
                     _refs("eclipses", "fases"),
                     [
-                        C("Dos eclipses", "Fase distinta", "NASA lo resume así: los eclipses lunares ocurren en luna llena y los solares en luna nueva. En el solar, la Luna pasa entre la Tierra y el Sol. En el lunar, la Tierra queda entre el Sol y la Luna.", icon="sun"),
-                        C("No cada mes", "La órbita va inclinada", "Hay dos temporadas de eclipses al año, cada una de unos 35 días, separadas por poco menos de seis meses. Fuera de ellas, la luna nueva y la llena no dan en la sombra.", "35 días es una duración aproximada de NASA, no una fecha de calendario.", icon="orbit"),
+                        C(
+                            "Dos eclipses",
+                            "Fase distinta",
+                            "NASA lo resume así: los eclipses lunares ocurren en luna llena y los solares en luna nueva. En el solar, la Luna pasa entre la Tierra y el Sol. En el lunar, la Tierra queda entre el Sol y la Luna.",
+                            icon="sun",
+                        ),
+                        C(
+                            "No cada mes",
+                            "La órbita va inclinada",
+                            "Hay dos temporadas de eclipses al año, cada una de unos 35 días, separadas por poco menos de seis meses. Fuera de ellas, la luna nueva y la llena no dan en la sombra.",
+                            "35 días es una duración aproximada de NASA, no una fecha de calendario.",
+                            icon="orbit",
+                        ),
                     ],
                     [
-                        Q("single", "Un eclipse de Sol ocurre en fase de…", "Luna nueva. En luna llena la Luna está al otro lado y no puede tapar el Sol.", [("Luna nueva", True), ("Luna llena", False), ("Cuarto creciente", False)]),
-                        Q("single", "Un eclipse de Luna ocurre en fase de…", "Luna llena, cuando puede entrar en la sombra de la Tierra.", [("Luna llena", True), ("Luna nueva", False), ("Creciente", False)]),
-                        Q("tf", "Hay eclipse de Sol en cada luna nueva.", "No. La inclinación de la órbita hace que la mayoría de lunas nuevas no crucen el Sol. Los eclipses se concentran en dos temporadas al año.", False),
+                        Q(
+                            "single",
+                            "Un eclipse de Sol ocurre en fase de…",
+                            "Luna nueva. En luna llena la Luna está al otro lado y no puede tapar el Sol.",
+                            [
+                                ("Luna nueva", True),
+                                ("Luna llena", False),
+                                ("Cuarto creciente", False),
+                            ],
+                        ),
+                        Q(
+                            "single",
+                            "Un eclipse de Luna ocurre en fase de…",
+                            "Luna llena, cuando puede entrar en la sombra de la Tierra.",
+                            [("Luna llena", True), ("Luna nueva", False), ("Creciente", False)],
+                        ),
+                        Q(
+                            "tf",
+                            "Hay eclipse de Sol en cada luna nueva.",
+                            "No. La inclinación de la órbita hace que la mayoría de lunas nuevas no crucen el Sol. Los eclipses se concentran en dos temporadas al año.",
+                            False,
+                        ),
                     ],
                     icon="sun",
                 ),
@@ -54,13 +84,46 @@ def neighborhood_units():
                     "La distancia ya apareció como idea de escala. Aquí cambia el tipo de sombra.",
                     _refs("eclipses"),
                     [
-                        C("Cuatro solares", "Tres lunares", "Solares: total, parcial, híbrido y anular. Lunares: total, parcial y penumbral. El híbrido se ve total desde unos lugares y anular desde otros.", icon="sun"),
-                        C("La distancia decide el anillo", "No es una fase", "Si la Luna está más lejos, su disco aparente no cubre el Sol y queda un anillo. Eso es un eclipse anular. No es un cuarto creciente: el Sol sigue siendo la fuente y hay que proteger la vista.", icon="moon"),
+                        C(
+                            "Cuatro solares",
+                            "Tres lunares",
+                            "Solares: total, parcial, híbrido y anular. Lunares: total, parcial y penumbral. El híbrido se ve total desde unos lugares y anular desde otros.",
+                            icon="sun",
+                        ),
+                        C(
+                            "La distancia decide el anillo",
+                            "No es una fase",
+                            "Si la Luna está más lejos, su disco aparente no cubre el Sol y queda un anillo. Eso es un eclipse anular. No es un cuarto creciente: el Sol sigue siendo la fuente y hay que proteger la vista.",
+                            icon="moon",
+                        ),
                     ],
                     [
-                        Q("single", "Un anillo de Sol alrededor de la Luna es…", "Un eclipse anular: la Luna no cubre todo el disco solar. No es una fase de la Luna.", [("Un eclipse anular de Sol", True), ("Un cuarto creciente", False), ("Una luna llena", False)]),
-                        Q("tf", "El tipo de eclipse solar no depende de la distancia de la Luna.", "NASA dice que el tipo depende de la alineación y de lo lejos que esté la Luna.", False),
-                        Q("single", "Un eclipse híbrido…", "Puede verse como total o como anular según el lugar del observador.", [("Se ve total o anular según desde dónde se mire", True), ("Es otra forma de llamar a la luna nueva", False), ("Solo ocurre en luna llena", False)]),
+                        Q(
+                            "single",
+                            "Un anillo de Sol alrededor de la Luna es…",
+                            "Un eclipse anular: la Luna no cubre todo el disco solar. No es una fase de la Luna.",
+                            [
+                                ("Un eclipse anular de Sol", True),
+                                ("Un cuarto creciente", False),
+                                ("Una luna llena", False),
+                            ],
+                        ),
+                        Q(
+                            "tf",
+                            "El tipo de eclipse solar no depende de la distancia de la Luna.",
+                            "NASA dice que el tipo depende de la alineación y de lo lejos que esté la Luna.",
+                            False,
+                        ),
+                        Q(
+                            "single",
+                            "Un eclipse híbrido…",
+                            "Puede verse como total o como anular según el lugar del observador.",
+                            [
+                                ("Se ve total o anular según desde dónde se mire", True),
+                                ("Es otra forma de llamar a la luna nueva", False),
+                                ("Solo ocurre en luna llena", False),
+                            ],
+                        ),
                     ],
                     icon="sun",
                 ),
@@ -74,13 +137,46 @@ def neighborhood_units():
                     "No es un dato de memoria: es una regla de seguridad de la página de eclipses.",
                     _refs("eclipses"),
                     [
-                        C("El Sol, con filtro", "Las gafas de sol no bastan", "NASA dice que, fuera del breve periodo de totalidad, no se mire el Sol sin protección como unas gafas de eclipse. Esas gafas no son gafas de sol. En las fases parciales el filtro sigue puesto.", icon="sun"),
-                        C("La Luna, sin ese riesgo", "Incluido el eclipse lunar", "La misma página dice que es seguro mirar la Luna a simple vista, o con telescopio, en cualquier tipo y momento de un eclipse lunar.", icon="moon"),
+                        C(
+                            "El Sol, con filtro",
+                            "Las gafas de sol no bastan",
+                            "NASA dice que, fuera del breve periodo de totalidad, no se mire el Sol sin protección como unas gafas de eclipse. Esas gafas no son gafas de sol. En las fases parciales el filtro sigue puesto.",
+                            icon="sun",
+                        ),
+                        C(
+                            "La Luna, sin ese riesgo",
+                            "Incluido el eclipse lunar",
+                            "La misma página dice que es seguro mirar la Luna a simple vista, o con telescopio, en cualquier tipo y momento de un eclipse lunar.",
+                            icon="moon",
+                        ),
                     ],
                     [
-                        Q("single", "Durante la fase parcial de un eclipse de Sol, ¿qué hay que hacer para mirarlo?", "Usar gafas de eclipse u otro filtro seguro, o un método indirecto como un proyector de agujero. Las gafas de sol no alcanzan.", [("Usar un filtro solar seguro o verlo de forma indirecta", True), ("Usar gafas de sol oscuras", False), ("Mirarlo sin nada, porque la Luna ya tapa una parte", False)]),
-                        Q("tf", "Un eclipse de Luna exige las mismas gafas que uno de Sol.", "No. NASA dice que el eclipse lunar se puede mirar sin esa protección.", False),
-                        Q("single", "En un eclipse total de Sol, las gafas se pueden quitar…", "Solo durante la totalidad, cuando la Luna cubre por completo el Sol, y hay que volver a ponerlas en cuanto reaparece.", [("Solo durante la totalidad", True), ("Durante todo el eclipse", False), ("Nunca, ni en la totalidad", False)]),
+                        Q(
+                            "single",
+                            "Durante la fase parcial de un eclipse de Sol, ¿qué hay que hacer para mirarlo?",
+                            "Usar gafas de eclipse u otro filtro seguro, o un método indirecto como un proyector de agujero. Las gafas de sol no alcanzan.",
+                            [
+                                ("Usar un filtro solar seguro o verlo de forma indirecta", True),
+                                ("Usar gafas de sol oscuras", False),
+                                ("Mirarlo sin nada, porque la Luna ya tapa una parte", False),
+                            ],
+                        ),
+                        Q(
+                            "tf",
+                            "Un eclipse de Luna exige las mismas gafas que uno de Sol.",
+                            "No. NASA dice que el eclipse lunar se puede mirar sin esa protección.",
+                            False,
+                        ),
+                        Q(
+                            "single",
+                            "En un eclipse total de Sol, las gafas se pueden quitar…",
+                            "Solo durante la totalidad, cuando la Luna cubre por completo el Sol, y hay que volver a ponerlas en cuanto reaparece.",
+                            [
+                                ("Solo durante la totalidad", True),
+                                ("Durante todo el eclipse", False),
+                                ("Nunca, ni en la totalidad", False),
+                            ],
+                        ),
                     ],
                     minutes=5,
                     icon="flag",
@@ -95,13 +191,47 @@ def neighborhood_units():
                     "La fase dice el tipo de marea, no la hora de tu playa.",
                     _refs("mareas", "fases"),
                     [
-                        C("Dos altas", "Cerca y lejos", "NASA describe un abultamiento del lado de la Luna y otro del lado opuesto. Al rotar, la costa pasa por los dos. De una pleamar a la siguiente pasa un poco más de 12 horas. Los continentes, el viento y la forma de la costa cambian la hora y la altura.", "Los dibujos de esa página no están a escala.", icon="moon"),
-                        C("Vivas y muertas", "La fase avisa el tipo", "Con el Sol y la Luna alineados, en luna nueva o llena, las mareas se llaman vivas: más altas y más bajas. Con el Sol y la Luna en ángulo recto, hacia los cuartos, son las muertas, más moderadas. NASA las llama spring y neap. No sustituyen el pronóstico local.", icon="earth"),
+                        C(
+                            "Dos altas",
+                            "Cerca y lejos",
+                            "NASA describe un abultamiento del lado de la Luna y otro del lado opuesto. Al rotar, la costa pasa por los dos. De una pleamar a la siguiente pasa un poco más de 12 horas. Los continentes, el viento y la forma de la costa cambian la hora y la altura.",
+                            "Los dibujos de esa página no están a escala.",
+                            icon="moon",
+                        ),
+                        C(
+                            "Vivas y muertas",
+                            "La fase avisa el tipo",
+                            "Con el Sol y la Luna alineados, en luna nueva o llena, las mareas se llaman vivas: más altas y más bajas. Con el Sol y la Luna en ángulo recto, hacia los cuartos, son las muertas, más moderadas. NASA las llama spring y neap. No sustituyen el pronóstico local.",
+                            icon="earth",
+                        ),
                     ],
                     [
-                        Q("single", "¿Por qué puede haber marea alta también en el lado opuesto a la Luna?", "Porque el océano se abulta en los dos lados, el cercano y el lejano, no solo debajo de la Luna.", [("Porque hay un abultamiento a cada lado de la Tierra", True), ("Porque el Sol apaga la gravedad de ese lado", False), ("Porque esa costa está siempre en luna llena", False)]),
-                        Q("single", "¿En qué fases caben las mareas más extremas?", "En luna nueva y luna llena, cuando Sol, Tierra y Luna se alinean.", [("Luna nueva y luna llena", True), ("Solo en los cuartos", False), ("En cualquier fase, con la misma altura", False)]),
-                        Q("tf", "Con la posición de la Luna basta para saber la hora exacta de la pleamar en tu playa.", "No. NASA dice que continentes, profundidad, viento y tormentas cambian la marea, y que hace falta el pronóstico local.", False),
+                        Q(
+                            "single",
+                            "¿Por qué puede haber marea alta también en el lado opuesto a la Luna?",
+                            "Porque el océano se abulta en los dos lados, el cercano y el lejano, no solo debajo de la Luna.",
+                            [
+                                ("Porque hay un abultamiento a cada lado de la Tierra", True),
+                                ("Porque el Sol apaga la gravedad de ese lado", False),
+                                ("Porque esa costa está siempre en luna llena", False),
+                            ],
+                        ),
+                        Q(
+                            "single",
+                            "¿En qué fases caben las mareas más extremas?",
+                            "En luna nueva y luna llena, cuando Sol, Tierra y Luna se alinean.",
+                            [
+                                ("Luna nueva y luna llena", True),
+                                ("Solo en los cuartos", False),
+                                ("En cualquier fase, con la misma altura", False),
+                            ],
+                        ),
+                        Q(
+                            "tf",
+                            "Con la posición de la Luna basta para saber la hora exacta de la pleamar en tu playa.",
+                            "No. NASA dice que continentes, profundidad, viento y tormentas cambian la marea, y que hace falta el pronóstico local.",
+                            False,
+                        ),
                     ],
                     minutes=5,
                     icon="earth",
@@ -129,13 +259,48 @@ def neighborhood_units():
                     "Recupera la clasificación de la segunda unidad.",
                     _refs("planetas"),
                     [
-                        C("La fila", "Cuatro y cuatro", "Los cuatro primeros son Mercurio, Venus, Tierra y Marte. Después vienen Júpiter, Saturno, Urano y Neptuno. Neptuno es el planeta más lejano.", icon="planet"),
-                        C("Plutón, aparte", "No es el noveno", "La ficha de NASA lo cuenta entre los planetas enanos desde la definición de 2006. Ponerlo entre Marte y Júpiter, o al final de los ocho, desordena otro grupo.", icon="orbit"),
+                        C(
+                            "La fila",
+                            "Cuatro y cuatro",
+                            "Los cuatro primeros son Mercurio, Venus, Tierra y Marte. Después vienen Júpiter, Saturno, Urano y Neptuno. Neptuno es el planeta más lejano.",
+                            icon="planet",
+                        ),
+                        C(
+                            "Plutón, aparte",
+                            "No es el noveno",
+                            "La ficha de NASA lo cuenta entre los planetas enanos desde la definición de 2006. Ponerlo entre Marte y Júpiter, o al final de los ocho, desordena otro grupo.",
+                            icon="orbit",
+                        ),
                     ],
                     [
-                        Q("single", "¿Cuál es el orden correcto desde el Sol?", "Mercurio, Venus, Tierra, Marte, Júpiter, Saturno, Urano y Neptuno.", [("Mercurio, Venus, Tierra, Marte, Júpiter, Saturno, Urano, Neptuno", True), ("Mercurio, Venus, Marte, Tierra, Júpiter, Saturno, Neptuno, Urano", False), ("Sol, Tierra, Luna, Marte, Júpiter", False)]),
-                        Q("tf", "Plutón es el noveno planeta de esa fila.", "No entra en los ocho. Es un planeta enano.", False),
-                        Q("text", "Escribe el planeta más cercano al Sol.", "Mercurio.", ["mercurio"]),
+                        Q(
+                            "single",
+                            "¿Cuál es el orden correcto desde el Sol?",
+                            "Mercurio, Venus, Tierra, Marte, Júpiter, Saturno, Urano y Neptuno.",
+                            [
+                                (
+                                    "Mercurio, Venus, Tierra, Marte, Júpiter, Saturno, Urano, Neptuno",
+                                    True,
+                                ),
+                                (
+                                    "Mercurio, Venus, Marte, Tierra, Júpiter, Saturno, Neptuno, Urano",
+                                    False,
+                                ),
+                                ("Sol, Tierra, Luna, Marte, Júpiter", False),
+                            ],
+                        ),
+                        Q(
+                            "tf",
+                            "Plutón es el noveno planeta de esa fila.",
+                            "No entra en los ocho. Es un planeta enano.",
+                            False,
+                        ),
+                        Q(
+                            "text",
+                            "Escribe el planeta más cercano al Sol.",
+                            "Mercurio.",
+                            ["mercurio"],
+                        ),
                     ],
                     icon="planet",
                 ),
@@ -149,13 +314,42 @@ def neighborhood_units():
                     "El lugar donde se formaron se cuenta con más detalle en una unidad que sigue en borrador.",
                     _refs("planetas", "datos"),
                     [
-                        C("Interiores de roca", "Los cuatro primeros", "NASA los llama también planetas terrestres. Tienen superficie sólida. La Tierra es el mayor de esos cuatro.", icon="earth"),
-                        C("Exteriores sin ese suelo", "Gas y hielo", "Júpiter y Saturno son los gigantes gaseosos. Urano y Neptuno, los helados. Por fuera hay gas en movimiento, sobre un núcleo. No se puede hablar de un suelo como el terrestre.", icon="jupiter"),
+                        C(
+                            "Interiores de roca",
+                            "Los cuatro primeros",
+                            "NASA los llama también planetas terrestres. Tienen superficie sólida. La Tierra es el mayor de esos cuatro.",
+                            icon="earth",
+                        ),
+                        C(
+                            "Exteriores sin ese suelo",
+                            "Gas y hielo",
+                            "Júpiter y Saturno son los gigantes gaseosos. Urano y Neptuno, los helados. Por fuera hay gas en movimiento, sobre un núcleo. No se puede hablar de un suelo como el terrestre.",
+                            icon="jupiter",
+                        ),
                     ],
                     [
-                        Q("single", "¿Cuál es un planeta rocoso?", "Marte está entre los cuatro de superficie sólida. Júpiter no.", [("Marte", True), ("Júpiter", False), ("Neptuno", False)]),
-                        Q("single", "Urano y Neptuno se describen como…", "Gigantes helados. Júpiter y Saturno son los gaseosos.", [("Gigantes helados", True), ("Planetas rocosos", False), ("Estrellas pequeñas", False)]),
-                        Q("tf", "Júpiter tiene una superficie sólida parecida a la de la Tierra.", "No. Los gigantes no tienen esa superficie. Hay gases sobre un núcleo.", False),
+                        Q(
+                            "single",
+                            "¿Cuál es un planeta rocoso?",
+                            "Marte está entre los cuatro de superficie sólida. Júpiter no.",
+                            [("Marte", True), ("Júpiter", False), ("Neptuno", False)],
+                        ),
+                        Q(
+                            "single",
+                            "Urano y Neptuno se describen como…",
+                            "Gigantes helados. Júpiter y Saturno son los gaseosos.",
+                            [
+                                ("Gigantes helados", True),
+                                ("Planetas rocosos", False),
+                                ("Estrellas pequeñas", False),
+                            ],
+                        ),
+                        Q(
+                            "tf",
+                            "Júpiter tiene una superficie sólida parecida a la de la Tierra.",
+                            "No. Los gigantes no tienen esa superficie. Hay gases sobre un núcleo.",
+                            False,
+                        ),
                     ],
                     icon="jupiter",
                 ),
@@ -169,13 +363,42 @@ def neighborhood_units():
                     "Evita cifras que no hacen falta para comparar.",
                     _refs("planetas", "tierra"),
                     [
-                        C("Extremos claros", "Sin memorizar kilómetros", "Mercurio es el más pequeño y el más cercano. Júpiter es el más grande. Saturno es el segundo en tamaño. Urano el tercero. Neptuno el cuarto.", icon="jupiter"),
-                        C("La Tierra, en su grupo", "Quinta del sistema", "Es el mayor mundo rocoso y el quinto planeta en tamaño. Venus es un poco menor. Ser el quinto no la hace mediana en todo: es el mayor de los que tienen suelo sólido.", icon="earth"),
+                        C(
+                            "Extremos claros",
+                            "Sin memorizar kilómetros",
+                            "Mercurio es el más pequeño y el más cercano. Júpiter es el más grande. Saturno es el segundo en tamaño. Urano el tercero. Neptuno el cuarto.",
+                            icon="jupiter",
+                        ),
+                        C(
+                            "La Tierra, en su grupo",
+                            "Quinta del sistema",
+                            "Es el mayor mundo rocoso y el quinto planeta en tamaño. Venus es un poco menor. Ser el quinto no la hace mediana en todo: es el mayor de los que tienen suelo sólido.",
+                            icon="earth",
+                        ),
                     ],
                     [
-                        Q("single", "¿Cuál es el planeta más grande?", "Júpiter.", [("Júpiter", True), ("Saturno", False), ("Neptuno", False)]),
-                        Q("single", "Neptuno es el más lejano. En tamaño es…", "El cuarto, no el mayor. La distancia no ordena el tamaño.", [("El cuarto", True), ("El mayor", False), ("Más pequeño que Mercurio", False)]),
-                        Q("tf", "Mercurio es el planeta más grande porque está cerca del Sol.", "Es el más pequeño. La cercanía no aumenta el tamaño.", False),
+                        Q(
+                            "single",
+                            "¿Cuál es el planeta más grande?",
+                            "Júpiter.",
+                            [("Júpiter", True), ("Saturno", False), ("Neptuno", False)],
+                        ),
+                        Q(
+                            "single",
+                            "Neptuno es el más lejano. En tamaño es…",
+                            "El cuarto, no el mayor. La distancia no ordena el tamaño.",
+                            [
+                                ("El cuarto", True),
+                                ("El mayor", False),
+                                ("Más pequeño que Mercurio", False),
+                            ],
+                        ),
+                        Q(
+                            "tf",
+                            "Mercurio es el planeta más grande porque está cerca del Sol.",
+                            "Es el más pequeño. La cercanía no aumenta el tamaño.",
+                            False,
+                        ),
                     ],
                     icon="jupiter",
                 ),
@@ -189,13 +412,50 @@ def neighborhood_units():
                     "Habitabilidad y vida se separan de nuevo. La unidad de exoplanetas sigue en borrador.",
                     _refs("tierra", "sistema"),
                     [
-                        C("Agua en la superficie", "No basta con decir agua", "La ficha dice que la Tierra es el único planeta del sistema solar con agua líquida en la superficie, y que por eso es habitable para la vida que conocemos. Hielo en otras lunas no es lo mismo que ese océano.", icon="earth"),
-                        C("Una luna", "Mercurio y Venus, ninguna", "De los ocho planetas, Mercurio y Venus son los únicos sin lunas. La Tierra tiene una. Venus tiene un cuasisatélite, Zoozve, que no es una luna.", "Zoozve evita el error de contar una luna en Venus.", icon="moon"),
+                        C(
+                            "Agua en la superficie",
+                            "No basta con decir agua",
+                            "La ficha dice que la Tierra es el único planeta del sistema solar con agua líquida en la superficie, y que por eso es habitable para la vida que conocemos. Hielo en otras lunas no es lo mismo que ese océano.",
+                            icon="earth",
+                        ),
+                        C(
+                            "Una luna",
+                            "Mercurio y Venus, ninguna",
+                            "De los ocho planetas, Mercurio y Venus son los únicos sin lunas. La Tierra tiene una. Venus tiene un cuasisatélite, Zoozve, que no es una luna.",
+                            "Zoozve evita el error de contar una luna en Venus.",
+                            icon="moon",
+                        ),
                     ],
                     [
-                        Q("single", "Según la ficha de la Tierra, el agua líquida de su superficie…", "La distingue, en esa ficha, del resto de planetas del sistema solar.", [("No se conoce en la superficie de los otros planetas del sistema", True), ("Está también en todos los gigantes", False), ("Prueba que Marte tiene ciudades", False)]),
-                        Q("tf", "Venus tiene una luna.", "No. NASA dice que Mercurio y Venus no tienen lunas. Zoozve es un cuasisatélite, no una luna.", False),
-                        Q("single", "Saber que la Tierra alberga vida permite afirmar que…", "Que aquí hay vida conocida. No que cualquier planeta con nubes también la tenga.", [("La vida que conocemos está aquí", True), ("Todo planeta rocoso está habitado", False), ("Los gigantes helados tienen océanos con peces", False)]),
+                        Q(
+                            "single",
+                            "Según la ficha de la Tierra, el agua líquida de su superficie…",
+                            "La distingue, en esa ficha, del resto de planetas del sistema solar.",
+                            [
+                                (
+                                    "No se conoce en la superficie de los otros planetas del sistema",
+                                    True,
+                                ),
+                                ("Está también en todos los gigantes", False),
+                                ("Prueba que Marte tiene ciudades", False),
+                            ],
+                        ),
+                        Q(
+                            "tf",
+                            "Venus tiene una luna.",
+                            "No. NASA dice que Mercurio y Venus no tienen lunas. Zoozve es un cuasisatélite, no una luna.",
+                            False,
+                        ),
+                        Q(
+                            "single",
+                            "Saber que la Tierra alberga vida permite afirmar que…",
+                            "Que aquí hay vida conocida. No que cualquier planeta con nubes también la tenga.",
+                            [
+                                ("La vida que conocemos está aquí", True),
+                                ("Todo planeta rocoso está habitado", False),
+                                ("Los gigantes helados tienen océanos con peces", False),
+                            ],
+                        ),
                     ],
                     icon="earth",
                 ),
@@ -222,13 +482,42 @@ def neighborhood_units():
                     "La nuestra sirvió de modelo. Ahora es un caso entre muchos.",
                     _refs("datos", "sistema"),
                     [
-                        C("Cientos", "No hace falta el número exacto", "Las fichas hablan de cientos de lunas, no de una lista cerrada para memorizar. El recuento cambia cuando se confirman más. Por eso esta lección no pregunta una cifra.", icon="moon"),
-                        C("Dos planetas sin luna", "El resto, no", "Mercurio y Venus no tienen lunas. Los gigantes tienen muchas. Plutón, más pequeño que nuestra Luna, tiene cinco, entre ellas Caronte.", icon="planet"),
+                        C(
+                            "Cientos",
+                            "No hace falta el número exacto",
+                            "Las fichas hablan de cientos de lunas, no de una lista cerrada para memorizar. El recuento cambia cuando se confirman más. Por eso esta lección no pregunta una cifra.",
+                            icon="moon",
+                        ),
+                        C(
+                            "Dos planetas sin luna",
+                            "El resto, no",
+                            "Mercurio y Venus no tienen lunas. Los gigantes tienen muchas. Plutón, más pequeño que nuestra Luna, tiene cinco, entre ellas Caronte.",
+                            icon="planet",
+                        ),
                     ],
                     [
-                        Q("single", "¿Qué planeta no tiene lunas?", "Mercurio, y también Venus. Júpiter tiene muchas.", [("Mercurio", True), ("Júpiter", False), ("La Tierra", False)]),
-                        Q("tf", "La Tierra es el único mundo con una luna.", "Es el único planeta con exactamente una, según su ficha, pero no el único mundo con lunas. Hay cientos.", False),
-                        Q("single", "¿Por qué esta lección no pide el número exacto de lunas?", "Porque las fichas dicen cientos y el recuento sigue cambiando.", [("Porque la cifra confirmada cambia", True), ("Porque solo existe la Luna", False), ("Porque las lunas no se pueden contar", False)]),
+                        Q(
+                            "single",
+                            "¿Qué planeta no tiene lunas?",
+                            "Mercurio, y también Venus. Júpiter tiene muchas.",
+                            [("Mercurio", True), ("Júpiter", False), ("La Tierra", False)],
+                        ),
+                        Q(
+                            "tf",
+                            "La Tierra es el único mundo con una luna.",
+                            "Es el único planeta con exactamente una, según su ficha, pero no el único mundo con lunas. Hay cientos.",
+                            False,
+                        ),
+                        Q(
+                            "single",
+                            "¿Por qué esta lección no pide el número exacto de lunas?",
+                            "Porque las fichas dicen cientos y el recuento sigue cambiando.",
+                            [
+                                ("Porque la cifra confirmada cambia", True),
+                                ("Porque solo existe la Luna", False),
+                                ("Porque las lunas no se pueden contar", False),
+                            ],
+                        ),
                     ],
                     icon="moon",
                 ),
@@ -242,13 +531,38 @@ def neighborhood_units():
                     "Plutón ya se reclasificó. Aquí se ve el grupo completo.",
                     _refs("planetas"),
                     [
-                        C("Cinco nombres", "No son el noveno planeta", "Ceres, Plutón, Haumea, Makemake y Eris. NASA los llama planetas enanos reconocidos. Añadir un sexto, o devolver a Plutón a los ocho, contradice esa ficha.", icon="planet"),
-                        C("Ceres, entre Marte y Júpiter", "El interior", "Es el objeto más grande del cinturón de asteroides y el único planeta enano del sistema solar interior. Los otros cuatro están mucho más lejos.", icon="orbit"),
+                        C(
+                            "Cinco nombres",
+                            "No son el noveno planeta",
+                            "Ceres, Plutón, Haumea, Makemake y Eris. NASA los llama planetas enanos reconocidos. Añadir un sexto, o devolver a Plutón a los ocho, contradice esa ficha.",
+                            icon="planet",
+                        ),
+                        C(
+                            "Ceres, entre Marte y Júpiter",
+                            "El interior",
+                            "Es el objeto más grande del cinturón de asteroides y el único planeta enano del sistema solar interior. Los otros cuatro están mucho más lejos.",
+                            icon="orbit",
+                        ),
                     ],
                     [
-                        Q("single", "¿Cuál de estos es un planeta enano oficial?", "Ceres. Marte es uno de los ocho planetas.", [("Ceres", True), ("Marte", False), ("Titán", False)]),
-                        Q("tf", "Ceres orbita más allá de Neptuno.", "Está en el cinturón de asteroides, entre Marte y Júpiter.", False),
-                        Q("single", "¿Cuántos planetas enanos con nombre oficial lista la ficha consultada?", "Cinco. No se pregunta cuántos candidatos hay todavía sin ese estatus.", [("Cinco", True), ("Ocho", False), ("Uno, solo Plutón", False)]),
+                        Q(
+                            "single",
+                            "¿Cuál de estos es un planeta enano oficial?",
+                            "Ceres. Marte es uno de los ocho planetas.",
+                            [("Ceres", True), ("Marte", False), ("Titán", False)],
+                        ),
+                        Q(
+                            "tf",
+                            "Ceres orbita más allá de Neptuno.",
+                            "Está en el cinturón de asteroides, entre Marte y Júpiter.",
+                            False,
+                        ),
+                        Q(
+                            "single",
+                            "¿Cuántos planetas enanos con nombre oficial lista la ficha consultada?",
+                            "Cinco. No se pregunta cuántos candidatos hay todavía sin ese estatus.",
+                            [("Cinco", True), ("Ocho", False), ("Uno, solo Plutón", False)],
+                        ),
                     ],
                     icon="planet",
                 ),
@@ -262,13 +576,47 @@ def neighborhood_units():
                     "El modelo de la segunda unidad vuelve con nombre y lugar.",
                     _refs("datos", "oort", "meteoros"),
                     [
-                        C("Asteroides y cometas", "Restos distintos", "La ficha del sistema solar dice que el cinturón de asteroides son piezas de la época de formación que no se juntaron en un planeta. Los cometas son cuerpos helados. Una lluvia de meteoros aparece cuando la Tierra cruza el polvo que dejó un cometa.", icon="rocket"),
-                        C("Kuiper sí, Oort como modelo", "No los iguales", "El cinturón de Kuiper está pasado Neptuno y Plutón es su objeto más conocido. La nube de Oort se sitúa mucho más lejos. NASA dice que no la ha fotografiado y que su idea viene de modelos y de cometas.", "No hay foto de la nube de Oort.", icon="orbit"),
+                        C(
+                            "Asteroides y cometas",
+                            "Restos distintos",
+                            "La ficha del sistema solar dice que el cinturón de asteroides son piezas de la época de formación que no se juntaron en un planeta. Los cometas son cuerpos helados. Una lluvia de meteoros aparece cuando la Tierra cruza el polvo que dejó un cometa.",
+                            icon="rocket",
+                        ),
+                        C(
+                            "Kuiper sí, Oort como modelo",
+                            "No los iguales",
+                            "El cinturón de Kuiper está pasado Neptuno y Plutón es su objeto más conocido. La nube de Oort se sitúa mucho más lejos. NASA dice que no la ha fotografiado y que su idea viene de modelos y de cometas.",
+                            "No hay foto de la nube de Oort.",
+                            icon="orbit",
+                        ),
                     ],
                     [
-                        Q("single", "El cinturón de asteroides, según la ficha consultada, son…", "Restos que no llegaron a formar un planeta.", [("Piezas que no se reunieron en un planeta", True), ("Una foto de la nube de Oort", False), ("Los anillos de Saturno", False)]),
-                        Q("tf", "La nube de Oort y el cinturón de Kuiper están igual de fotografiados.", "De la nube de Oort, NASA dice que no tiene imágenes directas. El cinturón de Kuiper es la región donde está Plutón.", False),
-                        Q("single", "Una lluvia de meteoros se relaciona, en la página de meteoros, con…", "Polvo dejado por un cometa, que la Tierra atraviesa.", [("Restos de polvo de un cometa", True), ("La sombra de un eclipse", False), ("El año bisiesto", False)]),
+                        Q(
+                            "single",
+                            "El cinturón de asteroides, según la ficha consultada, son…",
+                            "Restos que no llegaron a formar un planeta.",
+                            [
+                                ("Piezas que no se reunieron en un planeta", True),
+                                ("Una foto de la nube de Oort", False),
+                                ("Los anillos de Saturno", False),
+                            ],
+                        ),
+                        Q(
+                            "tf",
+                            "La nube de Oort y el cinturón de Kuiper están igual de fotografiados.",
+                            "De la nube de Oort, NASA dice que no tiene imágenes directas. El cinturón de Kuiper es la región donde está Plutón.",
+                            False,
+                        ),
+                        Q(
+                            "single",
+                            "Una lluvia de meteoros se relaciona, en la página de meteoros, con…",
+                            "Polvo dejado por un cometa, que la Tierra atraviesa.",
+                            [
+                                ("Restos de polvo de un cometa", True),
+                                ("La sombra de un eclipse", False),
+                                ("El año bisiesto", False),
+                            ],
+                        ),
                     ],
                     icon="rocket",
                 ),
@@ -282,13 +630,42 @@ def neighborhood_units():
                     "Cierra el vecindario. Las reglas del movimiento quedan como borrador.",
                     _refs("meteoros", "tierra"),
                     [
-                        C("Dónde está", "El nombre cambia", "Meteoroide: todavía en el espacio, de un grano de polvo a un asteroide pequeño. Meteoro: el destello en el aire, la llamada estrella fugaz. Meteorito: el trozo que sobrevive y llega al suelo.", icon="star"),
-                        C("No es una estrella", "El aire hace el brillo", "La ficha de la Tierra dice que la atmósfera frena meteoroides y que la mayoría se quema: eso es el meteoro. Llamarlo estrella que cae mezcla una estrella, que es un sol lejano, con una piedra de paso.", icon="rocket"),
+                        C(
+                            "Dónde está",
+                            "El nombre cambia",
+                            "Meteoroide: todavía en el espacio, de un grano de polvo a un asteroide pequeño. Meteoro: el destello en el aire, la llamada estrella fugaz. Meteorito: el trozo que sobrevive y llega al suelo.",
+                            icon="star",
+                        ),
+                        C(
+                            "No es una estrella",
+                            "El aire hace el brillo",
+                            "La ficha de la Tierra dice que la atmósfera frena meteoroides y que la mayoría se quema: eso es el meteoro. Llamarlo estrella que cae mezcla una estrella, que es un sol lejano, con una piedra de paso.",
+                            icon="rocket",
+                        ),
                     ],
                     [
-                        Q("single", "Una roca acaba de llegar al suelo. Se llama…", "Meteorito. En el aire era un meteoro y, antes, un meteoroide.", [("Meteorito", True), ("Meteoroide", False), ("Constelación", False)]),
-                        Q("single", "La raya luminosa del cielo es…", "Un meteoro: el brillo del meteoroide en la atmósfera.", [("Un meteoro", True), ("Una estrella que se apaga", False), ("Un eclipse anular", False)]),
-                        Q("tf", "Todo meteoroide llega al suelo y se convierte en meteorito.", "No. La mayoría se vaporiza en la atmósfera. Solo el que sobrevive es meteorito.", False),
+                        Q(
+                            "single",
+                            "Una roca acaba de llegar al suelo. Se llama…",
+                            "Meteorito. En el aire era un meteoro y, antes, un meteoroide.",
+                            [("Meteorito", True), ("Meteoroide", False), ("Constelación", False)],
+                        ),
+                        Q(
+                            "single",
+                            "La raya luminosa del cielo es…",
+                            "Un meteoro: el brillo del meteoroide en la atmósfera.",
+                            [
+                                ("Un meteoro", True),
+                                ("Una estrella que se apaga", False),
+                                ("Un eclipse anular", False),
+                            ],
+                        ),
+                        Q(
+                            "tf",
+                            "Todo meteoroide llega al suelo y se convierte en meteorito.",
+                            "No. La mayoría se vaporiza en la atmósfera. Solo el que sobrevive es meteorito.",
+                            False,
+                        ),
                     ],
                     minutes=5,
                     icon="star",
@@ -312,7 +689,9 @@ def _write_question(Question, Option, lesson, index, spec):
     question.options.all().delete()
     if spec["kind"] == "tf":
         answer = spec["payload"]
-        Option.objects.create(question=question, text="Verdadero", is_correct=answer is True, order=1)
+        Option.objects.create(
+            question=question, text="Verdadero", is_correct=answer is True, order=1
+        )
         Option.objects.create(question=question, text="Falso", is_correct=answer is False, order=2)
     elif spec["kind"] == "text":
         for n, word in enumerate(spec["payload"], start=1):
@@ -400,7 +779,9 @@ def load_learning_path(apps=None, schema_editor=None):
             Card.objects.filter(lesson=lesson, order__gt=len(item["cards"])).update(is_active=False)
             for n, spec in enumerate(item["questions"], start=1):
                 _write_question(Question, Option, lesson, n, spec)
-            Question.objects.filter(lesson=lesson, order__gt=len(item["questions"])).update(is_active=False)
+            Question.objects.filter(lesson=lesson, order__gt=len(item["questions"])).update(
+                is_active=False
+            )
 
     for order, stage_code, code, name, icon, description in DRAFTS:
         Category.objects.update_or_create(
@@ -464,7 +845,11 @@ def validate_learning_path(apps=None):
                 problems.append(f"{lesson.slug} figura como revisión experta.")
             if lesson.review_state != "sources_checked" or not lesson.source_checked:
                 problems.append(f"{lesson.slug} sin comprobación de fuentes.")
-            if not lesson.objective or not lesson.summary or "http" not in (lesson.references or ""):
+            if (
+                not lesson.objective
+                or not lesson.summary
+                or "http" not in (lesson.references or "")
+            ):
                 problems.append(f"{lesson.slug} incompleta.")
             if lesson.cards.filter(is_active=True).count() < 2:
                 problems.append(f"{lesson.slug} sin tarjetas.")

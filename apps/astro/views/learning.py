@@ -110,7 +110,9 @@ def ruta(request):
             "daily_goal": profile.daily_goal,
             "daily_met": daily_done >= profile.daily_goal,
             "active_nav": "ruta",
-            "draft_units": Category.objects.filter(status="draft").select_related("stage").order_by("order"),
+            "draft_units": Category.objects.filter(status="draft")
+            .select_related("stage")
+            .order_by("order"),
         },
     )
 
@@ -384,23 +386,23 @@ def _commit_quiz(user, lesson_obj, answers):
     profile.save()  # persiste vidas, meta diaria y demas
 
     return {
-            "correct": correct,
-            "total": total,
-            "needed": graded["needed"],
-            "passed": passed,
-            "perfect": perfect,
-            "xp_earned": xp_earned,
-            "doubled": doubled,
-            "coins_earned": coins_earned,
-            "daily_bonus": daily_bonus,
-            "hearts": profile.hearts,
-            "hearts_lost": hearts_lost,
-            "hearts_max": HEARTS_MAX,
-            "total_xp": profile.xp,
-            "total_coins": profile.coins,
-            "streak": profile.streak,
-            "newly_achievements": [{"name": a.name, "icon": a.icon} for a in newly],
-        }
+        "correct": correct,
+        "total": total,
+        "needed": graded["needed"],
+        "passed": passed,
+        "perfect": perfect,
+        "xp_earned": xp_earned,
+        "doubled": doubled,
+        "coins_earned": coins_earned,
+        "daily_bonus": daily_bonus,
+        "hearts": profile.hearts,
+        "hearts_lost": hearts_lost,
+        "hearts_max": HEARTS_MAX,
+        "total_xp": profile.xp,
+        "total_coins": profile.coins,
+        "streak": profile.streak,
+        "newly_achievements": [{"name": a.name, "icon": a.icon} for a in newly],
+    }
 
 
 @login_required(login_url=LOGIN_URL)

@@ -30,7 +30,9 @@ class Command(BaseCommand):
         path = reverse("astro:review")
         link = f"{base}{path}" if base else path
 
-        due = Profile.objects.filter(reminder_on=True, reminder_hour=now.hour).select_related("user")
+        due = Profile.objects.filter(reminder_on=True, reminder_hour=now.hour).select_related(
+            "user"
+        )
         sent = 0
         for profile in due:
             if profile.last_reminded == today:

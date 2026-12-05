@@ -6,13 +6,13 @@ from .models import (
     CardProgress,
     Category,
     Lesson,
-    Stage,
     LessonProgress,
     Option,
     Profile,
     Purchase,
     Question,
     ShopItem,
+    Stage,
     UserAchievement,
 )
 

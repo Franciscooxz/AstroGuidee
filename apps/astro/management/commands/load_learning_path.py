@@ -1,6 +1,6 @@
 """Vuelve a cargar la ruta pedagógica sin borrar el progreso.
 
-    python manage.py load_learning_path
+python manage.py load_learning_path
 """
 
 from django.core.management.base import BaseCommand

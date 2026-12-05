@@ -5,9 +5,9 @@
 **Aprende astronomía como si fuera un juego.**
 Una app estilo Duolingo para *entender el universo, no solo memorizarlo.*
 
-![Python](https://img.shields.io/badge/Python-3.14-3776AB?logo=python&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.12.7-3776AB?logo=python&logoColor=white)
 ![Django](https://img.shields.io/badge/Django-5.2-092E20?logo=django&logoColor=white)
-![Tests](https://img.shields.io/badge/tests-70%20passing-3ddc84)
+![Tests](https://img.shields.io/badge/tests-80-3ddc84)
 ![PWA](https://img.shields.io/badge/PWA-installable-b18bff)
 ![Status](https://img.shields.io/badge/status-en%20desarrollo-ffce4d)
 
@@ -82,14 +82,14 @@ CRUD de unidades, lecciones, tarjetas, quizzes, tienda y logros; estadísticas, 
 
 | Capa | Tecnología |
 |---|---|
-| Backend | Django 5.2 · Python 3.14 |
+| Backend | Django 5.2.20 LTS · Python 3.12.7 |
 | Base de datos | SQLite (desarrollo) |
 | Frontend | Templates de Django + JavaScript vanilla (sin build step) |
 | Estilos | CSS con custom properties · iconos SVG propios |
 | PWA | Service worker + Web App Manifest |
 | Imágenes | Pillow |
 | APIs / navegador | NASA APOD · Web Speech API · Web Share API |
-| Tests | Django test framework (70 tests) |
+| Tests | Django test framework (80 tests) |
 
 ---
 
@@ -108,14 +108,14 @@ CRUD de unidades, lecciones, tarjetas, quizzes, tienda y logros; estadísticas, 
 
 ```
 apps/astro/
-├── models.py            # dominio: Category, Lesson, Card, Question, Profile,
+├── models/              # dominio: Category, Lesson, Card, Question, Profile,
 │                        #   ReviewItem (SRS), Duel, Follow, UnitExam, ...
-├── views.py             # rutas de la app (quiz, repaso, examen, ligas, social...)
+├── views/               # rutas de la app (quiz, repaso, examen, ligas, social...)
 ├── panel_views.py       # panel de gestión propio (/gestion/)
 ├── management/commands/
 │   └── leagues_rollover.py   # cierre semanal de ligas (cron)
 ├── migrations/          # esquema + contenido sembrado (idempotente)
-└── tests.py             # 70 tests
+└── tests.py             # 80 tests
 templates/astro/         # HTML (base, ruta, quiz, panel, PWA sw.js...)
 static/astro/            # CSS, JS vanilla, iconos e imágenes
 ```
@@ -127,26 +127,59 @@ static/astro/            # CSS, JS vanilla, iconos e imágenes
 ```bash
 git clone https://github.com/Franciscooxz/AstroGuidee.git
 cd AstroGuidee
+```
 
-python -m venv venv
-# Windows:
-venv\Scripts\activate
-# macOS/Linux:
-source venv/bin/activate
+Usa Python 3.12.7, declarado en `.python-version` (también lo lee CI).
 
-pip install -r requirements.txt
+Windows PowerShell:
+
+```powershell
+py -3.12 -m venv .venv
+.venv\Scripts\Activate.ps1
+```
+
+macOS/Linux, con Python 3.12.7 instalado:
+
+```bash
+python3.12 -m venv .venv
+source .venv/bin/activate
+```
+
+Con el entorno activado:
+
+```bash
+python -m pip install -r requirements-dev.txt
 python manage.py migrate
+python manage.py collectstatic --noinput
 python manage.py createsuperuser   # opcional, para el panel /gestion/
 python manage.py runserver
 ```
 
 Abre **http://localhost:8000**. En desarrollo funciona con valores por defecto; para producción define `DJANGO_SECRET_KEY`, `DJANGO_DEBUG=False` y `DJANGO_ALLOWED_HOSTS`.
 
-### 🧪 Tests
+### 🧪 Comprobaciones locales y CI
+
+Con el entorno virtual activado, ejecuta las mismas comprobaciones que GitHub Actions:
 
 ```bash
-python manage.py test apps.astro
+python -m pip check
+python -m ruff check apps/astro astroguide manage.py
+python -m black --check apps/astro astroguide manage.py
+python manage.py check
+python manage.py makemigrations --check --dry-run
+python manage.py migrate --noinput
+python manage.py collectstatic --noinput
+python manage.py test apps.astro --noinput
 ```
+
+`collectstatic` es obligatorio antes de las pruebas en una instalación limpia y
+después de añadir o cambiar archivos estáticos. Genera el manifiesto que utiliza
+WhiteNoise; se conserva la comprobación estricta para detectar recursos ausentes.
+Las pruebas crean una base temporal independiente de los datos locales.
+
+CI instala las dependencias desde cero, comprueba migraciones sobre una base nueva,
+genera los estáticos y ejecuta la suite. En producción instala `requirements.txt`;
+las herramientas de lint y formato están en `requirements-dev.txt`.
 
 ---
 
@@ -167,7 +200,9 @@ python manage.py test apps.astro
 
 ## 📌 Estado y próximos pasos
 
-🚧 **En desarrollo activo.** Próximo: despliegue con enlace público, CI (GitHub Actions), y andamiaje de plan **Premium** (freemium).
+🚧 **En desarrollo activo.** CI en GitHub Actions con lint, formato, migraciones,
+archivos estáticos y pruebas. Pendientes: endurecimiento de seguridad y progreso,
+operación de producción y revisión de experiencia visual.
 
 ---
 
