@@ -179,6 +179,7 @@
         throw new Error(data && data.error ? data.error : fallback);
       }
       renderResult(data);
+      if (window.AstroAudio) window.AstroAudio.play("complete");
       renderFeedback(data.feedback || []);
     } catch (failure) {
       error.textContent = failure instanceof TypeError

@@ -1,5 +1,5 @@
 {% load static %}
-<div class="flip" tabindex="0" style="--acc: {{ card.category.accent|default:'#7c4dff' }};">
+<div class="flip" style="--acc: {{ card.category.accent|default:'#7c4dff' }};">
   <div class="flip-inner">
     <div class="flip-face flip-front">
       {% if card.image %}
@@ -9,9 +9,10 @@
       {% endif %}
       <h3>{{ card.title }}</h3>
       {% if card.subtitle %}<div class="sub">{{ card.subtitle }}</div>{% endif %}
-      <div class="hint">Toca para saber más ↺</div>
+      <button type="button" class="hint flip-toggle" aria-expanded="false">Explorar {{ card.title }} ↗</button>
     </div>
     <div class="flip-face flip-back">
+      <button type="button" class="flip-toggle card-return" aria-expanded="true">← Volver a la portada</button>
       <button type="button" class="tts-btn" aria-label="Escuchar tarjeta" title="Escuchar"
               data-tts="{{ card.title }}. {{ card.summary }} {% if card.fun_fact %}Dato curioso: {{ card.fun_fact }}{% endif %}">
         {% include 'astro/_icon.html' with name='sound' size=18 %}

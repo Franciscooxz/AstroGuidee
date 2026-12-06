@@ -22,10 +22,11 @@
   function render() {
     cards.forEach(function (c, idx) {
       c.hidden = idx !== i;
-      if (idx !== i) c.classList.remove('is-flipped');
+      if (idx !== i && window.setCardFace) window.setCardFace(c, false, false);
     });
     Array.from(dotsWrap.children).forEach(function (d, idx) {
       d.classList.toggle('on', idx === i);
+      d.setAttribute('aria-current', idx === i ? 'step' : 'false');
     });
     posEl.textContent = i + 1;
     prev.disabled = i === 0;
@@ -33,13 +34,20 @@
   }
 
   function go(n) {
+    const focused = document.activeElement;
+    const focusCard = track.contains(focused);
     i = Math.max(0, Math.min(cards.length - 1, n));
     render();
+    if (focusCard || focused === prev && prev.disabled || focused === next && next.disabled) {
+      cards[i].querySelector('.flip-toggle').focus({preventScroll: true});
+    }
   }
 
   prev.addEventListener('click', function () { go(i - 1); });
   next.addEventListener('click', function () { go(i + 1); });
   document.addEventListener('keydown', function (e) {
+    if (!e.target.closest('.lesson-carousel') || e.target.matches('input, textarea, select')) return;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') e.preventDefault();
     if (e.key === 'ArrowLeft') go(i - 1);
     else if (e.key === 'ArrowRight') go(i + 1);
   });

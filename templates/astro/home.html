@@ -4,19 +4,29 @@
 <div class="wrap">
   <section class="home">
     <header class="home-hero">
-      {% include 'astro/_dragon.html' with class='home-dragon' size=148 %}
-      <h1>Entiende el universo</h1>
+      <div class="hero-copy"><span class="eyebrow">Tu cuaderno del cosmos</span>
+      <h1>El universo empieza<br>en tu cielo.</h1>
       <p>Una ruta desde cero: el cielo, la Luna, los planetas y, más adelante, las estrellas y el universo.</p>
       {% if start_lesson %}
       <a href="{% url 'astro:lesson' start_lesson.slug %}" class="btn btn-primary">{% include 'astro/_icon.html' with name='rocket' size=18 %} Empezar</a>
       {% else %}
       <a href="{% url 'astro:register' %}" class="btn btn-primary">{% include 'astro/_icon.html' with name='rocket' size=18 %} Crear cuenta gratis</a>
       {% endif %}
+      <p class="hero-note">Observa · Comprende · Ponlo a prueba</p></div>
+      <figure class="orbit-study" aria-label="Esquema de las órbitas de los planetas interiores, sin escala">
+        <svg viewBox="0 0 440 380" role="img" aria-labelledby="orbit-title">
+          <title id="orbit-title">Mercurio, Venus, Tierra y Marte orbitan alrededor del Sol. Esquema sin escala.</title>
+          <g fill="none" stroke="currentColor" opacity=".35"><ellipse cx="220" cy="185" rx="48" ry="38"/><ellipse cx="220" cy="185" rx="88" ry="70"/><ellipse cx="220" cy="185" rx="134" ry="106"/><ellipse cx="220" cy="185" rx="192" ry="153"/><path d="M220 15V350M15 185H425" stroke-dasharray="3 7"/></g>
+          <circle cx="220" cy="185" r="17" fill="#eeb95a"/>
+          <g fill="currentColor" font-size="13" font-family="monospace"><circle cx="268" cy="185" r="4"/><text x="275" y="178">Mercurio</text><circle cx="220" cy="115" r="6"/><text x="233" y="111">Venus</text><circle cx="86" cy="185" r="7" fill="#70c5c2"/><text x="40" y="210">Tierra</text><circle cx="220" cy="338" r="5" fill="#dc8f76"/><text x="234" y="342">Marte</text><text x="204" y="221">Sol</text></g>
+        </svg>
+        <figcaption>FIG. 01 / PLANETAS INTERIORES<br><span>Órbitas esquemáticas · Sin escala</span></figcaption>
+      </figure>
     </header>
 
     {% if featured_cards %}
     <h2 class="shop-sec" id="muestra">Una muestra</h2>
-    <p class="home-lead">Toca una tarjeta para girarla. Así se siente aprender en AstroGuide.</p>
+    <p class="home-lead">Pulsa Explorar para girar una tarjeta. Así se siente aprender en AstroGuide.</p>
     <div class="cards-grid">
       {% for card in featured_cards|slice:":3" %}
         {% include 'astro/_card.html' %}
@@ -25,7 +35,7 @@
     {% endif %}
 
     <h2 class="shop-sec" id="temas">Qué aprenderás</h2>
-    <p class="home-lead">Veinticuatro unidades, del cielo que ves hasta las preguntas que siguen abiertas.</p>
+    <p class="home-lead">{{ categories|length }} unidades, del cielo que ves hasta las preguntas que siguen abiertas.</p>
     <div class="cats">
       {% for cat in categories %}
       <a href="{% url 'astro:ruta' %}" class="cat-chip">

@@ -13,14 +13,23 @@
   <meta name="apple-mobile-web-app-title" content="AstroGuide">
   <link rel="apple-touch-icon" href="{% static 'astro/img/apple-touch-icon.png' %}">
   <link rel="icon" type="image/png" href="{% static 'astro/img/icon-192.png' %}">
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="{% static 'astro/css/astro.css' %}?v={{ ASSET_VERSION }}">
+  <link rel="stylesheet" href="{% static 'astro/css/observatory.css' %}?v={{ ASSET_VERSION }}">
+  <script src="{% static 'astro/js/audio.js' %}?v={{ ASSET_VERSION }}" defer></script>
   {% block extrahead %}{% endblock %}
 </head>
 <body class="{% if user.is_authenticated %}has-tabs{% endif %} {% block body_class %}{% endblock %}">
   {% include 'astro/_icons.svg' %}
+  <a class="skip-link" href="#main-content">Saltar al contenido</a>
+  <details class="audio-controls">
+    <summary>Sonido</summary>
+    <div class="audio-panel">
+      <button type="button" id="audioToggle" aria-pressed="false">Activar sonidos</button>
+      <label for="audioVolume">Volumen <output id="audioLevel">25 %</output></label>
+      <input id="audioVolume" type="range" min="0" max="100" value="25">
+      <p id="audioStatus" role="status">Sonidos opcionales. Desactivados.</p>
+    </div>
+  </details>
 
   {% if messages %}
   <div class="toasts" id="toasts">
@@ -75,7 +84,7 @@
     </div>
   </nav>
 
-  {% block content %}{% endblock %}
+  <main id="main-content" tabindex="-1">{% block content %}{% endblock %}</main>
 
   {% if user.is_authenticated %}
   <nav class="app-tabs">

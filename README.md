@@ -456,3 +456,30 @@ operación de producción y revisión de experiencia visual.
 **Francisco** — [@Franciscooxz](https://github.com/Franciscooxz)
 
 > Proyecto personal de aprendizaje y portfolio. Si quieres definir una licencia, añade un archivo `LICENSE` (por ejemplo, MIT).
+
+
+## Diseño, accesibilidad y sonidos (fase 5)
+
+La portada usa una identidad de observatorio, tipografía del sistema y un esquema
+orbital SVG sin descargas adicionales. La primera lección incluye una guía de
+pertenencia cósmica, expresamente sin escala. Los colores compartidos y los temas
+claro/oscuro se definen en `static/astro/css/observatory.css`.
+
+Las tarjetas se giran con botones nativos (Enter o espacio). La cara inactiva usa
+`inert` y `aria-hidden`; el foco pasa a la cara visible. Sin JavaScript ambas caras
+quedan disponibles para leer. El carrusel anuncia su posición y solo captura
+flechas dentro de su área; conserva el foco al alcanzar los extremos.
+
+El panel **Sonido** está disponible también en los cuestionarios. Los efectos son
+opcionales y vienen desactivados; volumen y silencio se guardan en este navegador.
+`audio.js` sintetiza tonos cortos mediante Web Audio, sin archivos ni servicios.
+No crea audio antes de una interacción real, no suena durante lectura en voz alta
+y detiene los efectos al silenciar o esconder la pestaña. El tono de finalización
+se emite tras confirmar la respuesta del servidor, nunca al restaurar un resultado.
+No expresa acierto o error: toda la información sigue disponible visualmente.
+
+Validación local: suite Django (154 pruebas, una omitida en SQLite por requerir
+PostgreSQL), sintaxis JavaScript y revisión de portada/lección con teclado,
+temas claro/oscuro y viewport móvil de 390 px. La escucha en dispositivos reales
+y la regresión completa de pantallas autenticadas corresponden a la fase 6.
+Estos cambios no se han desplegado en Render.

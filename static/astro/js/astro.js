@@ -44,6 +44,7 @@ function flashToast(msg) {
   if (!box) { box = document.createElement('div'); box.className = 'toasts'; box.id = 'toasts'; document.body.appendChild(box); }
   const t = document.createElement('div');
   t.className = 'toast success';
+  t.setAttribute('role', 'status');
   t.innerHTML = '<span class="toast-dot"></span><span class="toast-msg"></span><button type="button" class="toast-x" aria-label="Cerrar">&times;</button>';
   t.querySelector('.toast-msg').textContent = msg;
   box.appendChild(t);
@@ -132,19 +133,25 @@ document.addEventListener('click', function (e) {
     toggleKnown(btn);
     return;
   }
-  const flip = e.target.closest('.flip');
-  if (flip) flip.classList.toggle('is-flipped');
+  const trigger = e.target.closest('.flip-toggle');
+  if (trigger) window.setCardFace(trigger.closest('.flip'), !trigger.closest('.flip').classList.contains('is-flipped'), true);
 });
 
 if (!('speechSynthesis' in window)) document.documentElement.classList.add('no-tts');
 
 // Accesibilidad: girar con Enter / Espacio
-document.addEventListener('keydown', function (e) {
-  if ((e.key === 'Enter' || e.key === ' ') && document.activeElement.classList.contains('flip')) {
-    e.preventDefault();
-    document.activeElement.classList.toggle('is-flipped');
-  }
-});
+window.setCardFace = function (card, flipped, focus) {
+  card.classList.toggle('is-flipped', flipped);
+  card.querySelectorAll('.flip-face').forEach(function (face) {
+    const inactive = face.classList.contains('flip-back') !== flipped;
+    face.inert = inactive;
+    face.setAttribute('aria-hidden', String(inactive));
+  });
+  if (focus) card.querySelector(flipped ? '.flip-back .flip-toggle' : '.flip-front .flip-toggle').focus({preventScroll: true});
+};
+document.documentElement.classList.add('cards-ready');
+document.querySelectorAll('.flip').forEach(function (card) { window.setCardFace(card, false, false); });
+
 
 // Reportar pregunta (en quiz y repaso)
 document.addEventListener('click', function (e) {
