@@ -6,7 +6,7 @@ from .models import Notification, Profile
 
 # Version de assets para cache-busting: en desarrollo cambia en cada arranque
 # del servidor (para no ver CSS/JS cacheado); en produccion es estable.
-_ASSET_VERSION = str(int(time.time())) if settings.DEBUG else "1"
+_ASSET_VERSION = str(int(time.time())) if settings.DEBUG else "phase5-audio-2"
 
 
 def astro_profile(request):
