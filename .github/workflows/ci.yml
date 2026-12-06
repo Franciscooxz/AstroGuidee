@@ -47,6 +47,10 @@ jobs:
           python -m pip install --upgrade pip
           python -m pip install -r requirements-dev.txt
 
+      - name: Install PostgreSQL restore tools
+        if: matrix.database == 'postgresql'
+        run: sudo apt-get update && sudo apt-get install -y postgresql-client-16
+
       - name: Check dependencies
         run: python -m pip check
 

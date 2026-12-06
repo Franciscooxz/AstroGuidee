@@ -58,3 +58,7 @@ __all__ = [
     "QuestionReport",
     "Stage",
 ]
+
+from .operations import ContentRelease, JobState, ReminderDelivery
+
+__all__ += ["ContentRelease", "ReminderDelivery", "JobState"]

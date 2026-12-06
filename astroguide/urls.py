@@ -4,6 +4,7 @@ from django.contrib import admin
 from django.http import HttpResponse
 from django.urls import include, path
 
+from apps.astro.health import ready
 from apps.astro.security import rate_limit
 
 admin.site.login = rate_limit("admin_login", limit=12, window=300, account_field="username")(
@@ -29,6 +30,7 @@ def robots_txt(request):
 
 
 urlpatterns = [
+    path("health/ready/", ready, name="health_ready"),
     path("django-admin/", admin.site.urls),
     path("robots.txt", robots_txt, name="robots_txt"),
     path("", include("apps.astro.urls")),

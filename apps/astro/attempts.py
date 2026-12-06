@@ -7,6 +7,7 @@ from datetime import timedelta
 from types import SimpleNamespace
 from uuid import UUID
 
+from django.core.files.storage import default_storage
 from django.db import transaction
 from django.http import Http404
 from django.urls import reverse
@@ -38,7 +39,7 @@ def question_snapshot(questions):
             "lesson_id": q.lesson_id,
             "lesson_title": q.lesson.title,
             "difficulty": q.lesson.category.difficulty,
-            "image": q.image.url if q.image else "",
+            "image_name": q.image.name if q.image else "",
             "options": [
                 {"id": o.pk, "text": o.text, "is_correct": o.is_correct} for o in q.options.all()
             ],
@@ -85,6 +86,13 @@ def content_matches(attempt, questions):
     return True
 
 
+def snapshot_image_url(question):
+    # Los intentos anteriores a fase 4 almacenaban la URL local en "image".
+    if "image_name" in question:
+        return default_storage.url(question["image_name"]) if question["image_name"] else ""
+    return question.get("image", "")
+
+
 def display_questions(attempt):
     return [
         SimpleNamespace(
@@ -93,7 +101,11 @@ def display_questions(attempt):
             text=q["text"],
             qtype=q["qtype"],
             lesson=SimpleNamespace(title=q["lesson_title"]),
-            image=SimpleNamespace(url=q["image"]) if q["image"] else None,
+            image=(
+                SimpleNamespace(url=snapshot_image_url(q))
+                if q.get("image_name") or q.get("image")
+                else None
+            ),
             options=SimpleNamespace(all=[SimpleNamespace(**option) for option in q["options"]]),
         )
         for q in attempt.snapshot

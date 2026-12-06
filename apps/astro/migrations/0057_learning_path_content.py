@@ -8,7 +8,7 @@ from django.db import migrations
 
 
 def load_path(apps, schema_editor):
-    from apps.astro.path_build import load_learning_path
+    from ._frozen_path_0057 import load_learning_path
 
     load_learning_path(apps, schema_editor)
 

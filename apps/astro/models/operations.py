@@ -113,3 +113,27 @@ class LeaguePlacement(models.Model):
         constraints = [
             models.UniqueConstraint(fields=["closure", "user"], name="unique_league_placement")
         ]
+
+
+class ContentRelease(models.Model):
+    version = models.CharField(max_length=80, primary_key=True)
+    checksum = models.CharField(max_length=64)
+    applied_at = models.DateTimeField(auto_now_add=True)
+
+
+class ReminderDelivery(models.Model):
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    day = models.DateField()
+    status = models.CharField(max_length=16, default="pending")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["user", "day"], name="one_daily_reminder")]
+
+
+class JobState(models.Model):
+    name = models.CharField(max_length=80, primary_key=True)
+    lease_until = models.DateTimeField(null=True)
+    started_at = models.DateTimeField(null=True)
+    succeeded_at = models.DateTimeField(null=True)
+    failed_at = models.DateTimeField(null=True)

@@ -1,9 +1,6 @@
 """Unidades 6 a 8 y la carga idempotente de toda la ruta."""
 
 from .learning_path import (
-    CHECKED,
-    DRAFTS,
-    STAGES,
     C,
     L,
     Q,
@@ -686,29 +683,34 @@ def _write_question(Question, Option, lesson, index, spec):
             "is_active": True,
         },
     )
-    question.options.all().delete()
     if spec["kind"] == "tf":
-        answer = spec["payload"]
-        Option.objects.create(
-            question=question, text="Verdadero", is_correct=answer is True, order=1
-        )
-        Option.objects.create(question=question, text="Falso", is_correct=answer is False, order=2)
+        options = [("Verdadero", spec["payload"] is True), ("Falso", spec["payload"] is False)]
     elif spec["kind"] == "text":
-        for n, word in enumerate(spec["payload"], start=1):
-            Option.objects.create(question=question, text=word, is_correct=True, order=n)
+        options = [(word, True) for word in spec["payload"]]
     else:
-        for n, (label, ok) in enumerate(spec["payload"], start=1):
-            Option.objects.create(question=question, text=label, is_correct=ok, order=n)
+        options = spec["payload"]
+    for n, (label, correct) in enumerate(options, 1):
+        Option.objects.update_or_create(
+            question=question, order=n, defaults={"text": label, "is_correct": correct}
+        )
+    question.options.filter(order__gt=len(options)).delete()
     return question
 
 
-def load_learning_path(apps=None, schema_editor=None):
+def load_learning_path(apps=None, schema_editor=None, payload=None):
     """Crea o actualiza la ruta. No borra lecciones antiguas ni su progreso."""
     if apps is None:
         from django.apps import apps as django_apps
 
         apps = django_apps
-    from .learning_path import published_units
+    if payload is None:
+        from .content import read_release
+
+        payload, _ = read_release("2026.11.24")
+    from datetime import date
+
+    stages_data, drafts_data = payload["stages"], payload["drafts"]
+    checked = date.fromisoformat(payload["checked"])
 
     Stage = apps.get_model("astro", "Stage")
     Category = apps.get_model("astro", "Category")
@@ -718,13 +720,13 @@ def load_learning_path(apps=None, schema_editor=None):
     Option = apps.get_model("astro", "Option")
 
     stages = {}
-    for code, order, name, summary in STAGES:
+    for code, order, name, summary in stages_data:
         stage, _ = Stage.objects.update_or_create(
             code=code, defaults={"name": name, "order": order, "summary": summary}
         )
         stages[code] = stage
 
-    for unit in published_units():
+    for unit in payload["units"]:
         category, _ = Category.objects.update_or_create(
             code=unit["code"],
             defaults={
@@ -753,7 +755,7 @@ def load_learning_path(apps=None, schema_editor=None):
                     "summary": item["summary"],
                     "connections": item["connections"],
                     "references": item["references"],
-                    "source_checked": CHECKED,
+                    "source_checked": checked,
                     "review_state": "sources_checked",
                     "duration_min": item["minutes"],
                     "icon": item["icon"],
@@ -783,7 +785,7 @@ def load_learning_path(apps=None, schema_editor=None):
                 is_active=False
             )
 
-    for order, stage_code, code, name, icon, description in DRAFTS:
+    for order, stage_code, code, name, icon, description in drafts_data:
         Category.objects.update_or_create(
             code=code,
             defaults={

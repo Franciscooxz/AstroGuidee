@@ -8,6 +8,8 @@ from .models import (
     CardProgress,
     Category,
     Checkout,
+    ContentRelease,
+    JobState,
     LeagueClosure,
     LeaguePlacement,
     Lesson,
@@ -16,12 +18,14 @@ from .models import (
     Profile,
     Purchase,
     Question,
+    ReminderDelivery,
     ReviewDay,
     ShopItem,
     Stage,
     UserAchievement,
     WeeklyScore,
 )
+from .panel_forms import ValidatedOptions
 
 
 class LessonInline(admin.TabularInline):
@@ -87,6 +91,7 @@ class LessonProgressAdmin(admin.ModelAdmin):
 
 
 class OptionInline(admin.TabularInline):
+    formset = ValidatedOptions
     model = Option
     extra = 4
 
@@ -178,4 +183,7 @@ class AttemptAdmin(AuditAdmin):
 
 
 for model in (Checkout, ReviewDay, WeeklyScore, LeagueClosure, LeaguePlacement):
+    admin.site.register(model, AuditAdmin)
+
+for model in (ContentRelease, ReminderDelivery, JobState):
     admin.site.register(model, AuditAdmin)

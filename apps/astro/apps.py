@@ -6,3 +6,6 @@ class AstroConfig(AppConfig):
     name = "apps.astro"
     label = "astro"
     verbose_name = "AstroCards"
+
+    def ready(self):
+        from . import checks  # noqa: F401

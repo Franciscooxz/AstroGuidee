@@ -6,3 +6,8 @@ gunicorn==23.0.0
 whitenoise==6.9.0
 dj-database-url==2.3.0
 psycopg2-binary==2.9.10
+
+# Imágenes persistentes y seguimiento de errores
+django-storages[s3]==1.14.6
+boto3==1.44.19
+sentry-sdk==2.77.0

@@ -1,8 +1,10 @@
 from datetime import timedelta
 
 from django.contrib import messages
+from django.contrib.admin.models import ADDITION, CHANGE, LogEntry
 from django.contrib.admin.views.decorators import staff_member_required
 from django.contrib.auth import get_user_model
+from django.db import transaction
 from django.db.models import Count, Q, Sum
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
@@ -34,6 +36,19 @@ from .panel_forms import (
 
 LOGIN = "astro:login"
 User = get_user_model()
+
+
+@transaction.atomic
+def save_editorial(form, request):
+    created = form.instance.pk is None
+    obj = form.save()
+    LogEntry.objects.log_actions(
+        user_id=request.user.pk,
+        queryset=[obj],
+        action_flag=ADDITION if created else CHANGE,
+        change_message="Panel editorial: " + ", ".join(form.changed_data),
+    )
+    return obj
 
 
 # ---------- Inicio ----------
@@ -206,7 +221,7 @@ def unit_edit(request, pk=None):
     if request.method == "POST":
         form = UnitForm(request.POST, instance=obj)
         if form.is_valid():
-            form.save()
+            save_editorial(form, request)
             return redirect("gestion:units")
     else:
         form = UnitForm(instance=obj)
@@ -250,7 +265,7 @@ def lesson_edit(request, pk=None):
     if request.method == "POST":
         form = LessonForm(request.POST, instance=obj)
         if form.is_valid():
-            form.save()
+            save_editorial(form, request)
             return redirect("gestion:lessons")
     else:
         form = LessonForm(instance=obj)
@@ -300,7 +315,7 @@ def card_edit(request, pk=None):
     if request.method == "POST":
         form = CardForm(request.POST, request.FILES, instance=obj)
         if form.is_valid():
-            form.save()
+            save_editorial(form, request)
             return redirect("gestion:cards")
     else:
         form = CardForm(instance=obj)
@@ -340,13 +355,14 @@ def questions(request):
 
 
 @staff_member_required(login_url=LOGIN)
+@transaction.atomic
 def question_edit(request, pk=None):
     obj = get_object_or_404(Question, pk=pk) if pk else None
     if request.method == "POST":
         form = QuestionForm(request.POST, request.FILES, instance=obj)
-        formset = OptionFormSet(request.POST, instance=obj)
+        formset = OptionFormSet(request.POST, instance=form.instance)
         if form.is_valid() and formset.is_valid():
-            question = form.save()
+            question = save_editorial(form, request)
             formset.instance = question
             formset.save()
             return redirect("gestion:questions")
@@ -393,7 +409,7 @@ def shop_edit(request, pk=None):
     if request.method == "POST":
         form = ShopItemForm(request.POST, instance=obj)
         if form.is_valid():
-            form.save()
+            save_editorial(form, request)
             return redirect("gestion:shop")
     else:
         form = ShopItemForm(instance=obj)
@@ -437,7 +453,7 @@ def achievement_edit(request, pk=None):
     if request.method == "POST":
         form = AchievementForm(request.POST, instance=obj)
         if form.is_valid():
-            form.save()
+            save_editorial(form, request)
             return redirect("gestion:achievements")
     else:
         form = AchievementForm(instance=obj)

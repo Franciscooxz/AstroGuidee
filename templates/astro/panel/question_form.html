@@ -2,13 +2,14 @@
 {% block title %}{{ title }} — Gestión{% endblock %}
 {% block content %}
 <div class="panel-head">
-  <div><h1>{{ title }}</h1><p>Marca la opción correcta. Mínimo 2 opciones.</p></div>
+  <div><h1>{{ title }}</h1><p>Selección: una sola correcta. Texto libre: una o más respuestas aceptadas.</p></div>
   <a href="{% url 'gestion:questions' %}" class="btn">← Volver</a>
 </div>
 
 <div class="form-card">
   <form method="post" enctype="multipart/form-data" novalidate>
     {% csrf_token %}
+    {{ form.non_field_errors }}
     {% for field in form %}
       <div class="form-row {% if field.field.widget.input_type == 'checkbox' %}row-check{% endif %}">
         <label for="{{ field.id_for_label }}">{{ field.label }}</label>
