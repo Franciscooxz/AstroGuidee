@@ -2,18 +2,25 @@ from django.contrib import admin
 
 from .models import (
     Achievement,
+    Attempt,
+    BalanceEntry,
     Card,
     CardProgress,
     Category,
+    Checkout,
+    LeagueClosure,
+    LeaguePlacement,
     Lesson,
     LessonProgress,
     Option,
     Profile,
     Purchase,
     Question,
+    ReviewDay,
     ShopItem,
     Stage,
     UserAchievement,
+    WeeklyScore,
 )
 
 
@@ -95,6 +102,15 @@ class QuestionAdmin(admin.ModelAdmin):
 
 @admin.register(Profile)
 class ProfileAdmin(admin.ModelAdmin):
+    readonly_fields = [
+        "xp",
+        "coins",
+        "weekly_xp",
+        "week_perfect",
+        "week_key",
+        "division",
+        "perfect_quizzes",
+    ]
     list_display = ["user", "xp", "streak", "best_streak", "coins", "last_active"]
     search_fields = ["user__username"]
 
@@ -124,3 +140,42 @@ class UserAchievementAdmin(admin.ModelAdmin):
     list_display = ["user", "achievement", "earned_at"]
     list_filter = ["achievement"]
     search_fields = ["user__username"]
+
+
+class AuditAdmin(admin.ModelAdmin):
+    """Operaciones emitidas por servicios: consulta sin edición manual."""
+
+    def has_add_permission(self, request):
+        return False
+
+    def has_change_permission(self, request, obj=None):
+        return False
+
+    def has_delete_permission(self, request, obj=None):
+        return False
+
+
+@admin.register(BalanceEntry)
+class BalanceEntryAdmin(AuditAdmin):
+    list_display = [
+        "created_at",
+        "user",
+        "reason",
+        "xp_delta",
+        "coins_delta",
+        "xp_after",
+        "coins_after",
+    ]
+    list_filter = ["reason"]
+    search_fields = ["user__username", "reference"]
+
+
+@admin.register(Attempt)
+class AttemptAdmin(AuditAdmin):
+    list_display = ["id", "user", "kind", "target_id", "status", "created_at", "completed_at"]
+    list_filter = ["kind", "status"]
+    search_fields = ["user__username", "owner_key"]
+
+
+for model in (Checkout, ReviewDay, WeeklyScore, LeagueClosure, LeaguePlacement):
+    admin.site.register(model, AuditAdmin)

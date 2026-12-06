@@ -207,10 +207,61 @@ En producción (`DJANGO_DEBUG=False`) se exige clave privada y hosts explícitos
 `.env.example` es una referencia; las variables deben exportarse al entorno o
 configurarse en la plataforma, no se carga `.env` automáticamente.
 
-Pendiente para la fase 3: intentos persistentes, idempotencia de reenvíos y protección
-transaccional integral de premios/compras. Los límites actuales no sustituyen esas
-reglas. Si se pierde la respuesta al finalizar, todavía no puede confirmarse desde
-la interfaz si el resultado quedó guardado.
+### Intentos, economía y ligas (fase 3)
+
+Cada quiz, repaso, examen y duelo tiene un intento UUID vinculado a su propietario,
+preguntas y versión de contenido. Al pulsar **Continuar** se guarda la respuesta;
+una respuesta guardada no se puede cambiar. Recargar recupera el avance. El enlace
+con `?attempt=<UUID>` recupera también el resultado final si se perdió la conexión.
+Reenviar el mismo intento devuelve ese resultado sin repetir premios, estadísticas
+ni consumo de vidas. Los intentos abiertos caducan a las dos horas; un cambio de
+contenido obliga a abrir uno nuevo. El progreso de invitado se reclama una sola
+vez al entrar o registrarse.
+
+Los formularios de tienda incluyen un identificador de compra, con precio y efecto
+confirmados durante 30 minutos. Repetir el mismo envío no vuelve a cobrar. Para
+comprar otra unidad hay que volver a abrir la tienda. Misiones, cofres, exámenes y
+premios se procesan en transacciones que bloquean el perfil. Los repasos dan XP
+por cada pregunta correcta una vez al día; solo la primera práctica diaria cambia
+su programación. Repetir un quiz completado tampoco suma otro quiz perfecto.
+
+La migración **0061** crea los registros de operaciones; **0062** conserva los saldos
+y puntos semanales existentes como saldo inicial e historial semanal. No reconstruye
+movimientos anteriores a esta fase. Haz una copia de seguridad antes de migrar.
+En el administrador se pueden consultar intentos, movimientos (`BalanceEntry`),
+compras (`Checkout`), puntuaciones y cierres; estos registros son de solo lectura.
+Las reglas están en `domain.py`, la evaluación en `evaluation.py`, la coordinación
+en `attempts.py`, las compras/recompensas en `economy.py` y las ligas en `leagues.py`.
+
+Ejecuta los lunes, en la zona horaria configurada para Django:
+
+```bash
+python manage.py leagues_rollover
+```
+
+El comando cierra en orden las semanas terminadas pendientes, conserva los puntos
+de la semana actual y registra clasificación y cambios de división. Repetirlo no
+vuelve a ascender usuarios ni a enviar notificaciones. También admite
+`--week YYYY-WW` para una semana terminada; rechaza cierres fuera de orden y la
+semana actual. Se necesita XP para ascender y una cohorte suficientemente grande
+para descender. El calendario del servidor debe ejecutar el comando: el repositorio
+no configura automáticamente un cron externo.
+
+CI tiene trabajos para SQLite y PostgreSQL, incluidas pruebas con conexiones
+concurrentes. SQLite local usa transacciones `IMMEDIATE` y espera hasta 20 segundos
+por escrituras; PostgreSQL usa bloqueos de filas. Para ejecutar **todas** las pruebas
+locales, incluidas las concurrentes de SQLite, usa una base de pruebas en archivo:
+
+```powershell
+$env:TEST_DATABASE_NAME = "$PWD/.venv/phase3-tests.sqlite3"
+python manage.py test apps.astro --noinput
+Remove-Item Env:TEST_DATABASE_NAME
+```
+
+Ese archivo es exclusivo de pruebas y Django lo crea y elimina. Nunca apuntes
+`TEST_DATABASE_NAME` a una base con datos que quieras conservar. Sin esta variable,
+las pruebas de concurrencia se omiten en SQLite en memoria; el resto de la suite
+se ejecuta normalmente. PostgreSQL no necesita este ajuste.
 
 ---
 

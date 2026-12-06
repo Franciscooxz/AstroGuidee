@@ -37,7 +37,7 @@ class LearningSecurityTests(AstroBaseTest):
         self.client.force_login(self.user)
 
     def post_answers(self, name, answers, args=None):
-        return self.client.post(
+        return self.submit(
             reverse(name, args=args),
             json.dumps({"answers": answers}),
             content_type="application/json",
@@ -101,12 +101,12 @@ class LearningSecurityTests(AstroBaseTest):
         profile.save()
         return lesson, question, option, profile
 
-    def test_finish_rechecks_hearts_even_without_opening_quiz(self):
+    def test_finish_without_attempt_cannot_bypass_hearts(self):
         lesson, question, option, profile = self.make_paid_lesson()
         response = self.post_answers(
             "astro:finish_quiz", {str(question.pk): option.pk}, [lesson.slug]
         )
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 400)
         profile.refresh_from_db()
         self.assertEqual((profile.xp, profile.coins, profile.hearts), (0, 0, 0))
         self.assertFalse(QuestionStat.objects.filter(user=self.user).exists())
@@ -126,7 +126,7 @@ class LearningSecurityTests(AstroBaseTest):
         other = User.objects.create_user("other")
         ReviewItem.objects.create(user=other, question=self.q1)
         response = self.post_answers("astro:finish_review", {str(self.q1.pk): self.o_ok.pk})
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 400)
         self.assertFalse(ReviewItem.objects.filter(user=self.user).exists())
         self.assertFalse(QuestionStat.objects.filter(user=self.user).exists())
 
@@ -136,7 +136,7 @@ class LearningSecurityTests(AstroBaseTest):
         self.cat.save()
         self.assertNotContains(self.client.get(reverse("astro:review")), self.q1.text)
         response = self.post_answers("astro:finish_review", {str(self.q1.pk): self.o_ok.pk})
-        self.assertEqual(response.status_code, 403)
+        self.assertEqual(response.status_code, 400)
 
     def test_foreign_question_is_rejected_without_recording_stats(self):
         response = self.post_answers(

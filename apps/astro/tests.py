@@ -4,8 +4,9 @@ from datetime import timedelta
 from django.contrib.auth.models import User
 from django.core.cache import cache
 from django.core.management import call_command
+from django.db.models import F
 from django.test import TestCase, override_settings
-from django.urls import reverse
+from django.urls import resolve, reverse
 from django.utils import timezone
 
 from .models import (
@@ -54,9 +55,38 @@ class AstroBaseTest(TestCase):
     def login(self):
         self.assertTrue(self.client.login(username="tester", password="Cosmos2026xyz"))
 
+    def submit(self, url, data=None, content_type="application/json"):
+        match = resolve(url)
+        if match.url_name == "buy_item":
+            page = self.client.get(reverse("astro:store"))
+            items = page.context["powerups"] + page.context["frames"]
+            item = next(item for item in items if item.key == match.kwargs["key"])
+            return self.client.post(url, {"checkout_id": str(item.checkout_id)})
+        payload = json.loads(data) if isinstance(data, str) else (data or {})
+        name = {
+            "finish_quiz": "quiz",
+            "finish_exam": "exam",
+            "finish_review": "review",
+            "finish_duel": "play_duel",
+        }[match.url_name]
+        if name == "review":
+            weak_ids = set(
+                QuestionStat.objects.filter(
+                    user_id=self.client.session.get("_auth_user_id"),
+                    seen__gt=0,
+                    correct__lt=F("seen"),
+                ).values_list("question_id", flat=True)
+            )
+            if set(payload.get("answers", {})) == {str(pk) for pk in weak_ids} and weak_ids:
+                name = "review_weak"
+        page = self.client.get(reverse("astro:" + name, kwargs=match.kwargs))
+        if page.context and page.context.get("attempt"):
+            payload["attempt_id"] = str(page.context["attempt"].pk)
+        return self.client.post(url, json.dumps(payload), content_type=content_type)
+
     def complete_l1(self, text_answer="sol"):
         answers = {str(self.q1.id): self.o_ok.id, str(self.q2.id): text_answer}
-        return self.client.post(
+        return self.submit(
             reverse("astro:finish_quiz", args=[self.l1.slug]),
             data=json.dumps({"answers": answers}),
             content_type="application/json",
@@ -134,7 +164,7 @@ class StoreTests(AstroBaseTest):
         p = Profile.objects.get_or_create(user=self.user)[0]
         p.coins = 50
         p.save()
-        self.client.post(reverse("astro:buy_item", args=["freeze-test"]))
+        self.submit(reverse("astro:buy_item", args=["freeze-test"]))
         p.refresh_from_db()
         self.assertEqual(p.coins, 20)
         self.assertEqual(p.streak_freezes, 1)
@@ -144,7 +174,7 @@ class StoreTests(AstroBaseTest):
         p = Profile.objects.get_or_create(user=self.user)[0]
         p.coins = 5
         p.save()
-        self.client.post(reverse("astro:buy_item", args=["freeze-test"]))
+        self.submit(reverse("astro:buy_item", args=["freeze-test"]))
         p.refresh_from_db()
         self.assertEqual(p.coins, 5)
         self.assertEqual(p.streak_freezes, 0)
@@ -338,7 +368,7 @@ class DuelTests(AstroBaseTest):
         )
         # retador (tester) acierta 2
         self.login()
-        self.client.post(
+        self.submit(
             reverse("astro:finish_duel", args=[duel.id]),
             data=json.dumps({"answers": {str(self.q1.id): self.o_ok.id, str(self.q2.id): "sol"}}),
             content_type="application/json",
@@ -346,7 +376,7 @@ class DuelTests(AstroBaseTest):
         # rival acierta 1
         self.client.logout()
         self.client.login(username="rival", password="Cosmos2026xyz")
-        data = self.client.post(
+        data = self.submit(
             reverse("astro:finish_duel", args=[duel.id]),
             data=json.dumps({"answers": {str(self.q1.id): self.o_ok.id, str(self.q2.id): "mal"}}),
             content_type="application/json",
@@ -538,7 +568,7 @@ class UnitExamTests(AstroBaseTest):
         self.login()
         coins0 = Profile.objects.get_or_create(user=self.user)[0].coins
         answers = {str(self.q1.id): self.o_ok.id, str(self.q2.id): "sol"}  # 2/2 = 100%
-        data = self.client.post(
+        data = self.submit(
             reverse("astro:finish_exam", args=["unidad-test"]),
             data=json.dumps({"answers": answers}),
             content_type="application/json",
@@ -557,7 +587,7 @@ class UnitExamTests(AstroBaseTest):
         self._complete_unit()
         self.login()
         answers = {str(self.q1.id): 0, str(self.q2.id): "mal"}  # 0/2
-        data = self.client.post(
+        data = self.submit(
             reverse("astro:finish_exam", args=["unidad-test"]),
             data=json.dumps({"answers": answers}),
             content_type="application/json",
@@ -667,7 +697,7 @@ class LeagueDivisionTests(AstroBaseTest):
         from django.core.management import call_command
         from django.utils import timezone
 
-        wk = timezone.localdate().strftime("%G-%V")
+        wk = (timezone.localdate() - timedelta(days=7)).strftime("%G-%V")
         # 16 usuarios en division 1 (Luna) con XP distinta
         profs = []
         for i in range(16):
@@ -710,7 +740,7 @@ class WeakPracticeTests(AstroBaseTest):
         self.login()
         self.complete_l1(text_answer="mal")
         # practicar la floja q2 y ahora acertarla
-        data = self.client.post(
+        data = self.submit(
             reverse("astro:finish_review"),
             data=json.dumps({"answers": {str(self.q2.id): "sol"}}),
             content_type="application/json",
@@ -744,7 +774,7 @@ class DifficultyTests(AstroBaseTest):
         # Fallar 1 (respuesta de texto mal) -> 4/5, no aprueba en nivel 5
         wrong = dict(answers)
         wrong[str(self.q2.id)] = "mal"
-        data = self.client.post(
+        data = self.submit(
             reverse("astro:finish_quiz", args=[self.l1.slug]),
             data=json.dumps({"answers": wrong}),
             content_type="application/json",
@@ -765,7 +795,7 @@ class DifficultyTests(AstroBaseTest):
         wrong = dict(answers)
         wrong[str(self.q2.id)] = "mal"
         wrong[str(self.q1.id)] = 0  # 2 fallos -> 3/5
-        data = self.client.post(
+        data = self.submit(
             reverse("astro:finish_quiz", args=[self.l1.slug]),
             data=json.dumps({"answers": wrong}),
             content_type="application/json",
@@ -830,7 +860,7 @@ class ReviewTests(AstroBaseTest):
         ReviewItem.objects.filter(user=self.user).update(due=timezone.localdate())
         xp_before = Profile.objects.get(user=self.user).xp
         answers = {str(self.q1.id): self.o_ok.id, str(self.q2.id): "sol"}
-        data = self.client.post(
+        data = self.submit(
             reverse("astro:finish_review"),
             data=json.dumps({"answers": answers}),
             content_type="application/json",
@@ -850,7 +880,7 @@ class ReviewTests(AstroBaseTest):
             due=timezone.localdate(), reps=3, interval=20
         )
         answers = {str(self.q1.id): "x", str(self.q2.id): "mal"}
-        self.client.post(
+        self.submit(
             reverse("astro:finish_review"),
             data=json.dumps({"answers": answers}),
             content_type="application/json",
@@ -952,7 +982,7 @@ class LearningPathTests(TestCase):
 class HookTests(AstroBaseTest):
     def test_guest_finishes_first_lesson_and_register_saves_it(self):
         answers = {str(self.q1.id): self.o_ok.id, str(self.q2.id): "sol"}
-        guest = self.client.post(
+        guest = self.submit(
             reverse("astro:finish_quiz", args=[self.l1.slug]),
             data=json.dumps({"answers": answers}),
             content_type="application/json",
@@ -964,7 +994,7 @@ class HookTests(AstroBaseTest):
         self.assertIn("/registro/", data["signup_url"])
         self.assertFalse(LessonProgress.objects.filter(lesson=self.l1, completed=True).exists())
 
-        blocked = self.client.post(
+        blocked = self.submit(
             reverse("astro:finish_quiz", args=[self.l2.slug]),
             data=json.dumps({"answers": {}}),
             content_type="application/json",

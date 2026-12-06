@@ -1,6 +1,6 @@
 """Perfil del usuario, economia (tienda/compras), logros, notificaciones y misiones."""
 
-from datetime import timedelta
+from datetime import date, timedelta
 
 from django.conf import settings
 from django.db import models
@@ -69,17 +69,58 @@ class Profile(models.Model):
     def _ensure_week(self, wk):
         """Reinicia los contadores semanales si cambio la semana ISO."""
         if self.week_key != wk:
+            from .operations import WeeklyScore
+
+            if self.week_key:
+                year, week = self.week_key.split("-")
+                WeeklyScore.objects.get_or_create(
+                    user_id=self.user_id,
+                    week_start=date.fromisocalendar(int(year), int(week), 1),
+                    defaults={
+                        "xp": self.weekly_xp,
+                        "perfect": self.week_perfect,
+                        "division": self.division,
+                    },
+                )
             self.week_key = wk
             self.weekly_xp = 0
             self.week_perfect = 0
 
     def add_weekly_xp(self, amount):
         self._ensure_week(timezone.localdate().strftime("%G-%V"))
-        self.weekly_xp += max(0, amount)
+        from .operations import WeeklyScore
+
+        today = timezone.localdate()
+        score, _ = WeeklyScore.objects.get_or_create(
+            user_id=self.user_id,
+            week_start=today - timedelta(days=today.weekday()),
+            defaults={
+                "xp": self.weekly_xp,
+                "perfect": self.week_perfect,
+                "division": self.division,
+            },
+        )
+        score.xp += max(0, amount)
+        score.save(update_fields=["xp"])
+        self.weekly_xp = score.xp
 
     def add_week_perfect(self):
         self._ensure_week(timezone.localdate().strftime("%G-%V"))
-        self.week_perfect += 1
+        from .operations import WeeklyScore
+
+        today = timezone.localdate()
+        score, _ = WeeklyScore.objects.get_or_create(
+            user_id=self.user_id,
+            week_start=today - timedelta(days=today.weekday()),
+            defaults={
+                "xp": self.weekly_xp,
+                "perfect": self.week_perfect,
+                "division": self.division,
+            },
+        )
+        score.perfect += 1
+        score.save(update_fields=["perfect"])
+        self.week_perfect = score.perfect
 
 
 class ShopItem(models.Model):

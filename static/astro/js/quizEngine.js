@@ -6,7 +6,12 @@
   const blocks = Array.from(stage.querySelectorAll(".q-block"));
   const bar = document.getElementById("quizBar");
   const total = blocks.length;
-  const answers = {};
+  const answers = JSON.parse(document.getElementById("attempt-answers").textContent);
+  const savedResult = JSON.parse(document.getElementById("attempt-result").textContent);
+  const recovered = new Set(Object.keys(answers));
+  const attemptUrl = new URL(window.location.href);
+  attemptUrl.searchParams.set("attempt", stage.dataset.attempt);
+  window.history.replaceState(null, "", attemptUrl);
   let idx = 0;
   let submitting = false;
   const error = document.createElement("p");
@@ -46,10 +51,32 @@
   function setBar() {
     if (bar && total) bar.style.width = (idx / total) * 100 + "%";
   }
+  idx = blocks.findIndex(function (block) { return !recovered.has(block.dataset.qid); });
+  if (idx < 0) idx = Math.max(0, total - 1);
+  blocks.forEach(function (block, index) {
+    block.hidden = index !== idx;
+    if (!recovered.has(block.dataset.qid)) return;
+    block.classList.add("answered");
+    block.querySelector(".q-next").disabled = false;
+    block.querySelectorAll(".q-opt").forEach(function (option) {
+      const chosen = String(answers[block.dataset.qid]) === option.dataset.oid;
+      option.classList.toggle("selected", chosen);
+      option.setAttribute("aria-pressed", String(chosen));
+      option.disabled = true;
+    });
+    const input = block.querySelector(".q-text-input");
+    if (input) { input.value = answers[block.dataset.qid]; input.disabled = true; }
+    const check = block.querySelector(".q-check");
+    if (check) check.disabled = true;
+  });
   setBar();
+  if (Object.keys(savedResult).length) {
+    renderResult(savedResult);
+    renderFeedback(savedResult.feedback || []);
+  }
 
   function select(block, value) {
-    if (submitting || block !== blocks[idx]) return;
+    if (submitting || block !== blocks[idx] || recovered.has(block.dataset.qid)) return;
     answers[block.dataset.qid] = value;
     block.classList.add("answered");
     block.querySelector(".q-next").disabled = false;
@@ -63,7 +90,7 @@
     const option = event.target.closest(".q-opt");
     if (option) {
       const block = option.closest(".q-block");
-      if (submitting || block !== blocks[idx]) return;
+      if (submitting || block !== blocks[idx] || recovered.has(block.dataset.qid)) return;
       select(block, option.dataset.oid);
       block.querySelectorAll(".q-opt").forEach(function (item) {
         item.classList.toggle("selected", item === option);
@@ -88,16 +115,46 @@
       onCheckText(event.target.closest(".q-block"));
     }
   });
-  function onNext() {
+  async function onNext() {
     if (submitting || !blocks[idx].classList.contains("answered")) return;
     if (idx === total - 1) return finish();
-    blocks[idx].hidden = true;
-    idx++;
-    blocks[idx].hidden = false;
-    const heading = blocks[idx].querySelector(".q-text");
-    heading.setAttribute("tabindex", "-1");
-    heading.focus();
-    setBar();
+    submitting = true;
+    error.hidden = true;
+    stage.setAttribute("aria-busy", "true");
+    const controls = Array.from(blocks[idx].querySelectorAll("button, input"));
+    const disabled = controls.map(function (control) { return control.disabled; });
+    controls.forEach(function (control) { control.disabled = true; });
+    try {
+      const response = await fetch(stage.dataset.draft, {
+        method: "POST",
+        headers: { "X-CSRFToken": csrf(), "Content-Type": "application/json" },
+        body: JSON.stringify({ answers: answers }),
+      });
+      const data = await response.json();
+      if (!response.ok || data.error) throw new Error(data.error || "No pudimos guardar la respuesta.");
+      if (data.complete) {
+        renderResult(data.result);
+        renderFeedback(data.result.feedback || []);
+        return;
+      }
+      recovered.add(blocks[idx].dataset.qid);
+      blocks[idx].hidden = true;
+      idx++;
+      blocks[idx].hidden = false;
+      const heading = blocks[idx].querySelector(".q-text");
+      heading.setAttribute("tabindex", "-1");
+      heading.focus();
+      setBar();
+    } catch (failure) {
+      error.textContent = failure instanceof TypeError || failure instanceof SyntaxError
+        ? "No pudimos confirmar el guardado. Revisa tu conexión y pulsa Continuar otra vez."
+        : failure.message;
+      error.hidden = false;
+    } finally {
+      submitting = false;
+      controls.forEach(function (control, index) { control.disabled = disabled[index]; });
+      stage.removeAttribute("aria-busy");
+    }
   }
   async function finish() {
     if (submitting) return;
@@ -111,7 +168,7 @@
       const response = await fetch(stage.dataset.finish, {
         method: "POST",
         headers: { "X-CSRFToken": csrf(), "Content-Type": "application/json" },
-        body: JSON.stringify({ answers: answers }),
+        body: JSON.stringify({ answers: answers, attempt_id: stage.dataset.attempt }),
       });
       let data;
       try { data = await response.json(); } catch (_) { data = null; }
@@ -285,7 +342,7 @@
         "</b></p>" +
         "<p class=\"res-score\">Crea tu cuenta para guardar esta lección.</p>" +
         '<div class="res-actions">' +
-        (passed ? "" : '<a href="" onclick="location.reload();return false;" class="btn">Reintentar</a>') +
+        (passed ? "" : '<a href="" onclick="location.href=location.pathname;return false;" class="btn">Reintentar</a>') +
         '<a href="' +
         data.signup_url +
         '" class="btn btn-primary">Crear cuenta y guardar</a>' +
@@ -323,7 +380,7 @@
       "</b> Cosmos</span></div>" +
       achievementsHtml(data.newly_achievements) +
       '<div class="res-actions">' +
-      (passed ? "" : '<a href="" onclick="location.reload();return false;" class="btn">Reintentar</a>') +
+      (passed ? "" : '<a href="" onclick="location.href=location.pathname;return false;" class="btn">Reintentar</a>') +
       '<a href="' +
       ruta +
       '" class="btn btn-primary">Volver a la ruta →</a>' +
@@ -363,7 +420,7 @@
       "<span>Total: <b>" +
       data.total_xp +
       " XP</b></span></div>" +
-      '<p class="res-srs">Las que fallaste volverán pronto; las que acertaste, más adelante.</p>' +
+      '<p class="res-srs">La primera práctica del día programa el próximo repaso. Cada pregunta da XP una vez al día.</p>' +
       '<div class="res-actions">' +
       '<a href="' +
       window.location.pathname +
@@ -411,7 +468,7 @@
       data.best_score +
       "%</b></span></div>" +
       '<div class="res-actions">' +
-      (passed ? "" : '<a href="" onclick="location.reload();return false;" class="btn">Reintentar</a>') +
+      (passed ? "" : '<a href="" onclick="location.href=location.pathname;return false;" class="btn">Reintentar</a>') +
       '<a href="' +
       cert +
       '" class="btn btn-primary">Ver certificado →</a>' +

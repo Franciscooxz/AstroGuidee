@@ -7,6 +7,7 @@ from .security import rate_limit
 app_name = "astro"
 
 urlpatterns = [
+    path("app/intentos/<uuid:pk>/guardar/", views.save_attempt, name="save_attempt"),
     path("", views.home, name="home"),
     path("c/<str:username>/<slug:slug>/", views.public_certificate, name="public_certificate"),
     # PWA

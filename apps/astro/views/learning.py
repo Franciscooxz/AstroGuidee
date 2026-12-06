@@ -1,10 +1,10 @@
 """Vistas: learning."""
 
-from django.db import transaction
-
+from .. import attempts, economy, evaluation
 from ..models import CardProgress
 from ..security import rate_limit, validated_answers
 from .common import *  # noqa: F401,F403
+from .operations import finish_response
 
 # ---------- App (requiere sesion) ----------
 
@@ -71,9 +71,7 @@ def ruta(request):
 
     total = len(lessons)
     done = len(completed)
-    profile = _get_profile(request.user)
-    _refill_hearts(profile)
-    profile.save(update_fields=["hearts", "hearts_updated"])
+    profile = economy.refresh_hearts(request.user)
     daily_done = _lessons_done_today(request.user)
     reviews_due = _due_reviews(request.user).count()
     mission_items, _ = _build_missions(request.user)
@@ -170,6 +168,7 @@ def lesson(request, slug):
     )
 
 
+@rate_limit("start_attempt", limit=60, window=600)
 def quiz(request, slug):
     lesson_obj = get_object_or_404(Lesson, slug=slug, is_active=True)
     if not _can_open_lesson(request, lesson_obj):
@@ -181,13 +180,12 @@ def quiz(request, slug):
     if not questions:
         return redirect("astro:lesson", slug=lesson_obj.slug)
 
+    attempt_context = attempts.start(request, "quiz", lesson_obj.pk, questions)
     free_hearts = _is_first_unit(lesson_obj) or not request.user.is_authenticated
     hearts = 0
     if request.user.is_authenticated and not free_hearts:
-        profile = _get_profile(request.user)
-        _refill_hearts(profile)
-        profile.save(update_fields=["hearts", "hearts_updated"])
-        if profile.hearts < 1:
+        profile = economy.refresh_hearts(request.user)
+        if profile.hearts < 1 and not attempt_context["saved_result"]:
             return render(
                 request,
                 "astro/app/no_hearts.html",
@@ -205,7 +203,7 @@ def quiz(request, slug):
         "astro/app/quiz.html",
         {
             "lesson": lesson_obj,
-            "questions": questions,
+            **attempt_context,
             "hearts": hearts,
             "hearts_max": HEARTS_MAX,
             "free_hearts": free_hearts,
@@ -216,234 +214,27 @@ def quiz(request, slug):
     )
 
 
-def _clean_answers(raw):
-    clean = {}
-    if not isinstance(raw, dict):
-        return clean
-    for key, val in raw.items():
-        if isinstance(val, (str, int)):
-            clean[str(key)] = val
-    return clean
-
-
 @require_POST
-@rate_limit("quiz", limit=30, window=60)  # anti-farmeo: 30 envios / min por IP
+@rate_limit("quiz", limit=30, window=60)
 @validated_answers
-@transaction.atomic
 def finish_quiz(request, slug):
     lesson_obj = get_object_or_404(Lesson, slug=slug, is_active=True)
-    answers = request.answers
-    allowed = {
-        str(pk) for pk in lesson_obj.questions.filter(is_active=True).values_list("pk", flat=True)
-    }
-    if not set(answers).issubset(allowed):
-        return JsonResponse({"error": "Las respuestas no pertenecen a esta lección."}, status=400)
-
-    if not request.user.is_authenticated:
-        first = _first_lesson()
-        if not first or lesson_obj.id != first.id:
-            return JsonResponse({"error": "auth"}, status=401)
-        request.session["guest_quiz"] = {"slug": lesson_obj.slug, "answers": answers}
-        graded = _grade_lesson(lesson_obj, answers)
-        graded.pop("questions", None)
-        graded.update(
-            {
-                "saved": False,
-                "signup_url": reverse("astro:register"),
-                "xp_earned": 0,
-                "coins_earned": 0,
-                "daily_bonus": 0,
-                "hearts_lost": 0,
-                "hearts": 0,
-                "hearts_max": HEARTS_MAX,
-                "doubled": False,
-                "streak": 0,
-                "total_xp": 0,
-                "total_coins": 0,
-                "newly_achievements": [],
-            }
-        )
-        return JsonResponse(graded)
-
-    if not _can_open_lesson(request, lesson_obj):
-        return JsonResponse({"error": "locked"}, status=403)
-
-    profile = _get_profile(request.user)
-    profile = Profile.objects.select_for_update().get(pk=profile.pk)
-    _refill_hearts(profile)
-    profile.save(update_fields=["hearts", "hearts_updated"])
-    if not _is_first_unit(lesson_obj) and profile.hearts < 1:
-        return JsonResponse({"error": "No tienes vidas. Espera a que se recarguen."}, status=403)
-    return JsonResponse(_commit_quiz(request.user, lesson_obj, answers))
+    return finish_response(request, "quiz", lesson_obj.pk)
 
 
 def claim_guest_quiz(request):
-    """Si aprobó la primera lección sin cuenta, la guarda al entrar."""
-    payload = request.session.pop("guest_quiz", None)
-    if not payload or not request.user.is_authenticated:
-        return
-    lesson = Lesson.objects.filter(slug=payload.get("slug"), is_active=True).first()
-    first = _first_lesson()
-    if not lesson or not first or lesson.id != first.id:
-        return
-    _commit_quiz(request.user, lesson, _clean_answers(payload.get("answers")))
-
-
-def _grade_lesson(lesson_obj, answers):
-    questions = list(lesson_obj.questions.filter(is_active=True).prefetch_related("options"))
-    total = len(questions)
-    correct = 0
-    for q in questions:
-        val = answers.get(str(q.id), "")
-        if q.qtype == "text":
-            typed = _norm_text(str(val))
-            accepted = [_norm_text(o.text) for o in q.options.all() if o.is_correct]
-            ok = bool(typed) and typed in accepted
-        else:
-            chosen = str(val)
-            ok = any(o.is_correct and str(o.id) == chosen for o in q.options.all())
-        if ok:
-            correct += 1
-    difficulty = lesson_obj.category.difficulty
-    needed = _needed_correct(total, difficulty)
-    return {
-        "correct": correct,
-        "total": total,
-        "needed": needed,
-        "passed": total > 0 and correct >= needed,
-        "perfect": total > 0 and correct == total,
-        "questions": questions,
-        "feedback": services.answer_feedback(questions, answers),
-    }
-
-
-def _commit_quiz(user, lesson_obj, answers):
-    graded = _grade_lesson(lesson_obj, answers)
-    questions = graded.pop("questions")
-    correct = graded["correct"]
-    total = graded["total"]
-    passed = graded["passed"]
-    perfect = graded["perfect"]
-    for q in questions:
-        val = answers.get(str(q.id), "")
-        if q.qtype == "text":
-            typed = _norm_text(str(val))
-            accepted = [_norm_text(o.text) for o in q.options.all() if o.is_correct]
-            ok = bool(typed) and typed in accepted
-        else:
-            ok = any(o.is_correct and str(o.id) == str(val) for o in q.options.all())
-        _record_answer(user, q, ok)
-
-    already_completed = LessonProgress.objects.filter(
-        user=user, lesson=lesson_obj, completed=True
-    ).exists()
-
-    profile = _get_profile(user)
-    _refill_hearts(profile)
-    hearts_lost = 0
-    if not _is_first_unit(lesson_obj):
-        hearts_lost = min(total - correct, profile.hearts)
-        profile.hearts -= hearts_lost
-
-    xp_earned = 0
-    coins_earned = 0
-    doubled = False
-    newly = []
-    level_before = profile.xp // 100 + 1
-    if passed:
-        if perfect:
-            profile.perfect_quizzes += 1
-            profile.add_week_perfect()
-        if not already_completed:
-            xp_earned = correct * XP_PER_CORRECT + (XP_PERFECT_BONUS if perfect else 0)
-            if profile.double_xp_pending:
-                xp_earned *= 2
-                profile.double_xp_pending = False
-                doubled = True
-            profile.add_xp(xp_earned)
-            profile.add_weekly_xp(xp_earned)
-            coins_earned = COINS_PER_LESSON + (COINS_PERFECT_BONUS if perfect else 0)
-            profile.add_coins(coins_earned)
-        profile.register_activity()
-        _check_streak_chest(profile)
-        profile.save()
-
-        prog, _ = LessonProgress.objects.get_or_create(user=user, lesson=lesson_obj)
-        if not prog.completed:
-            prog.completed = True
-            prog.completed_at = timezone.now()
-            prog.save()
-        _seed_reviews(user, lesson_obj)
-
-        level_after = profile.xp // 100 + 1
-        if level_after > level_before:
-            Notification.push(
-                user,
-                f"¡Subiste al nivel {level_after}! Sigue así.",
-                icon="star",
-                url=reverse("astro:profile"),
-            )
-
-        newly = _award_achievements(user)
-
-    # Meta diaria: si cumpliste la meta de hoy y no la habias cobrado, bono de Cosmos
-    daily_bonus = 0
-    today = timezone.localdate()
-    done_today = _lessons_done_today(user)
-    if passed and done_today >= profile.daily_goal and profile.daily_claimed != today:
-        profile.daily_claimed = today
-        profile.add_coins(DAILY_BONUS)
-        daily_bonus = DAILY_BONUS
-        Notification.push(
-            user,
-            f"Meta diaria cumplida! +{DAILY_BONUS} Cosmos.",
-            icon="coin",
-            url=reverse("astro:store"),
-        )
-
-    profile.save()  # persiste vidas, meta diaria y demas
-
-    return {
-        "feedback": graded["feedback"],
-        "correct": correct,
-        "total": total,
-        "needed": graded["needed"],
-        "passed": passed,
-        "perfect": perfect,
-        "xp_earned": xp_earned,
-        "doubled": doubled,
-        "coins_earned": coins_earned,
-        "daily_bonus": daily_bonus,
-        "hearts": profile.hearts,
-        "hearts_lost": hearts_lost,
-        "hearts_max": HEARTS_MAX,
-        "total_xp": profile.xp,
-        "total_coins": profile.coins,
-        "streak": profile.streak,
-        "newly_achievements": [{"name": a.name, "icon": a.icon} for a in newly],
-    }
+    try:
+        attempts.claim_guest(request)
+    except economy.OperationError:
+        request.session.pop("guest_attempt", None)
 
 
 @login_required(login_url=LOGIN_URL)
 @require_POST
 def complete_lesson(request, slug):
     lesson_obj = get_object_or_404(Lesson, slug=slug, is_active=True)
-    if not _can_open_lesson(request, lesson_obj):
-        return JsonResponse({"error": "Lección bloqueada."}, status=403)
-    if lesson_obj.has_quiz:
-        return JsonResponse(
-            {"error": "Debes aprobar el quiz para completar esta lección."}, status=403
-        )
-
-    prog, _created = LessonProgress.objects.get_or_create(user=request.user, lesson=lesson_obj)
-    if not prog.completed:
-        prog.completed = True
-        prog.completed_at = timezone.now()
-        prog.save()
-        profile = _get_profile(request.user)
-        profile.register_activity()
-        _check_streak_chest(profile)
-        profile.save()
-        _seed_reviews(request.user, lesson_obj)
-        _award_achievements(request.user)
+    try:
+        evaluation.complete_reading(request.user, lesson_obj)
+    except economy.OperationError as exc:
+        return JsonResponse({"error": str(exc)}, status=exc.status)
     return redirect("astro:ruta")

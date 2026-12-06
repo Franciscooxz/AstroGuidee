@@ -15,7 +15,9 @@
   </p>
 
   <p class="quiz-goal">Verás la corrección y las explicaciones al terminar.</p>
-  <div id="quizStage" data-mode="exam"
+  {{ draft_answers|json_script:"attempt-answers" }}
+  {{ saved_result|json_script:"attempt-result" }}
+  <div id="quizStage" data-attempt="{{ attempt.pk }}" {% if attempt %}data-draft="{% url 'astro:save_attempt' attempt.pk %}"{% endif %} data-mode="exam"
        data-finish="{% url 'astro:finish_exam' unit.slug %}"
        data-cert="{% url 'astro:certificate' unit.slug %}">
     {% for q in questions %}

@@ -14,11 +14,27 @@ from .gamification import (
     ShopItem,
     UserAchievement,
 )
+from .operations import (
+    Attempt,
+    BalanceEntry,
+    Checkout,
+    LeagueClosure,
+    LeaguePlacement,
+    ReviewDay,
+    WeeklyScore,
+)
 from .progress import CardProgress, LessonProgress, QuestionStat, ReviewItem, UnitExam
 from .security import RateLimitBucket
 from .social import Duel, Follow, QuestionReport
 
 __all__ = [
+    "Attempt",
+    "BalanceEntry",
+    "Checkout",
+    "ReviewDay",
+    "WeeklyScore",
+    "LeagueClosure",
+    "LeaguePlacement",
     "RateLimitBucket",
     "Card",
     "Category",

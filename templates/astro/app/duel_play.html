@@ -12,7 +12,9 @@
   <p class="quiz-goal"><span class="quiz-diff">Duelo vs {{ rival.username }}</span> Responde rápido y acierta más que tu rival.</p>
 
   <p class="quiz-goal">Verás la corrección y las explicaciones al terminar.</p>
-  <div id="quizStage" data-mode="duel"
+  {{ draft_answers|json_script:"attempt-answers" }}
+  {{ saved_result|json_script:"attempt-result" }}
+  <div id="quizStage" data-attempt="{{ attempt.pk }}" {% if attempt %}data-draft="{% url 'astro:save_attempt' attempt.pk %}"{% endif %} data-mode="duel"
        data-finish="{% url 'astro:finish_duel' duel.id %}"
        data-duels="{% url 'astro:duels' %}">
     {% for q in questions %}

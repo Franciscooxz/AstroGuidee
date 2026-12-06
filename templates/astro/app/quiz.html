@@ -17,7 +17,9 @@
   </p>
 
   <p class="quiz-goal">Verás la corrección y las explicaciones al terminar.</p>
-  <div id="quizStage" data-mode="quiz"
+  {{ draft_answers|json_script:"attempt-answers" }}
+  {{ saved_result|json_script:"attempt-result" }}
+  <div id="quizStage" data-attempt="{{ attempt.pk }}" {% if attempt %}data-draft="{% url 'astro:save_attempt' attempt.pk %}"{% endif %} data-mode="quiz"
        data-free-hearts="{% if free_hearts %}1{% else %}0{% endif %}"
        data-finish="{% url 'astro:finish_quiz' lesson.slug %}"
        data-ruta="{% url 'astro:ruta' %}">

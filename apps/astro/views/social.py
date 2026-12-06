@@ -1,7 +1,9 @@
 """Vistas: social."""
 
+from .. import attempts
 from ..security import rate_limit, validated_answers
 from .common import *  # noqa: F401,F403
+from .operations import finish_response
 
 
 @login_required(login_url=LOGIN_URL)
@@ -150,13 +152,14 @@ def create_duel(request, username):
 
 
 @login_required(login_url=LOGIN_URL)
+@rate_limit("start_attempt", limit=60, window=600)
 def play_duel(request, pk):
     duel = get_object_or_404(Duel, pk=pk)
     role = _duel_role(duel, request.user)
     if not role:
         return redirect("astro:duels")
     my_done = duel.challenger_done if role == "challenger" else duel.opponent_done
-    if my_done:
+    if my_done and not request.GET.get("attempt"):
         return redirect("astro:duels")
     rival = duel.opponent if role == "challenger" else duel.challenger
     return render(
@@ -165,7 +168,7 @@ def play_duel(request, pk):
         {
             "duel": duel,
             "rival": rival,
-            "questions": _duel_questions(duel),
+            **attempts.start(request, "duel", duel.pk, _duel_questions(duel)),
         },
     )
 
@@ -175,72 +178,4 @@ def play_duel(request, pk):
 @rate_limit("quiz", limit=30, window=60)
 @validated_answers
 def finish_duel(request, pk):
-    duel = get_object_or_404(Duel, pk=pk)
-    role = _duel_role(duel, request.user)
-    if not role:
-        return JsonResponse({"error": "forbidden"}, status=403)
-    my_done = duel.challenger_done if role == "challenger" else duel.opponent_done
-    if my_done:
-        return JsonResponse({"error": "done"}, status=400)
-
-    answers = request.answers
-
-    questions = _duel_questions(duel)
-    if not set(answers).issubset({str(q.pk) for q in questions}):
-        return JsonResponse({"error": "Las respuestas no pertenecen a este duelo."}, status=400)
-    correct = 0
-    for q in questions:
-        val = answers.get(str(q.id), "")
-        ok = services.grade_question(q, val)
-        if ok:
-            correct += 1
-        _record_answer(request.user, q, ok)
-
-    if role == "challenger":
-        duel.challenger_score = correct
-        duel.challenger_done = True
-    else:
-        duel.opponent_score = correct
-        duel.opponent_done = True
-
-    both = duel.challenger_done and duel.opponent_done
-    if both and duel.status != "complete":
-        duel.status = "complete"
-        duel.completed_at = timezone.now()
-    duel.save()
-
-    result = {"my_score": correct, "total": len(duel.question_ids), "both_done": both}
-    if both:
-        winner = duel.winner_id
-        result["outcome"] = (
-            "tie" if winner is None else ("win" if winner == request.user.id else "lose")
-        )
-        result["rival_score"] = (
-            duel.opponent_score if role == "challenger" else duel.challenger_score
-        )
-        # Notificar a ambos
-        c, o = duel.challenger, duel.opponent
-        if winner is None:
-            Notification.push(
-                c, f"Empate en tu duelo con {o.username}.", icon="flame", url=reverse("astro:duels")
-            )
-            Notification.push(
-                o, f"Empate en tu duelo con {c.username}.", icon="flame", url=reverse("astro:duels")
-            )
-        else:
-            win_u = c if winner == c.id else o
-            lose_u = o if winner == c.id else c
-            Notification.push(
-                win_u,
-                f"Ganaste el duelo contra {lose_u.username}!",
-                icon="trophy",
-                url=reverse("astro:duels"),
-            )
-            Notification.push(
-                lose_u,
-                f"Perdiste el duelo contra {win_u.username}. Revancha?",
-                icon="flame",
-                url=reverse("astro:duels"),
-            )
-    result["feedback"] = services.answer_feedback(questions, answers)
-    return JsonResponse(result)
+    return finish_response(request, "duel", pk)

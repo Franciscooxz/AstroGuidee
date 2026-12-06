@@ -117,7 +117,8 @@ def validated_answers(view):
     @wraps(view)
     def wrapped(request, *args, **kwargs):
         try:
-            answers = json_object(request).get("answers")
+            request.json_payload = json_object(request)
+            answers = request.json_payload.get("answers")
             if not isinstance(answers, dict) or len(answers) > 500:
                 raise ValueError("answers debe ser un objeto de hasta 500 respuestas.")
             for key, value in answers.items():

@@ -12,6 +12,27 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        database: [sqlite, postgresql]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: astroguide
+          POSTGRES_PASSWORD: test-only
+          POSTGRES_DB: astroguide
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U astroguide"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+    env:
+      DATABASE_URL: ${{ matrix.database == 'postgresql' && 'postgres://astroguide:test-only@127.0.0.1:5432/astroguide' || '' }}
+      TEST_DATABASE_NAME: ${{ matrix.database == 'sqlite' && 'test-ci.sqlite3' || '' }}
     steps:
       - uses: actions/checkout@v4
 
